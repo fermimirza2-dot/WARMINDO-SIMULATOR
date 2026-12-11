@@ -16,7 +16,10 @@ async def main():
         await pg.goto('http://localhost:8765/www/index.html'); await pg.wait_for_selector('#modal.show .mBtn', timeout=25000); await pg.wait_for_timeout(2500)
         await pg.wait_for_selector('#modal.show .mBtn.primary', timeout=20000)
         await ev("() => document.querySelector('.mBtn.primary').click()"); await pg.wait_for_timeout(5500)
-        await ev("() => { const m=document.querySelector('#modal.show .mBtn.primary'); m&&m.click(); }"); await pg.wait_for_timeout(300)
+        # v0.33: aset HD dimuat di latar → modal tips siang bisa muncul sedikit lebih lambat; tutup sampai bersih
+        for _ in range(12):
+            await ev("() => { const m=document.querySelector('#modal.show .mBtn.primary'); m&&m.click(); }"); await pg.wait_for_timeout(500)
+            if not await ev("() => !!document.querySelector('#modal.show')") and await ev(f"() => {X}.active && window.__game.state !== 'exploreModal'"): break
         await ev(f"() => {X}.exitRoom()"); await pg.wait_for_timeout(300)
         await pg.keyboard.press('m'); await pg.wait_for_timeout(500); await pg.screenshot(path='/tmp/warmindo-qa-fx_map_laptop.png'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
         # --- penalti 2x

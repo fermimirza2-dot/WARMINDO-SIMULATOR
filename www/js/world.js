@@ -4,7 +4,7 @@
 // motor lewat, dll. Semua dari geometri primitif (Box, Cylinder, ...).
 // =====================================================================
 import * as THREE from 'three';
-import { propsReady, hasProp, propModel, colorMat } from './props3d.js';   // v0.11: model Blender
+import { propsReady, hasProp, propModel, colorMat, onGerobakHD } from './props3d.js';   // v0.11: model Blender
 import * as TX from './textures.js';
 import { LAYOUT } from './config.js';
 
@@ -174,50 +174,68 @@ export function buildWorld(scene) {
   // papan menu di panel depan (tetap dari kode: teksturnya digambar canvas)
   const menuBoard = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.74), new THREE.MeshBasicMaterial({ map: TX.menuBoardTexture() }));
   menuBoard.position.set(1.15, 0.86, 0.565); cart.add(menuBoard);
+  // v0.33: badan gerobak lama dibungkus `cartOld` supaya bisa ditukar dengan gerobak HD
+  const cartOld = new THREE.Group(); cart.add(cartOld);
+  const cartHD = new THREE.Group(); cartHD.visible = false; cart.add(cartHD);
   if (P) {
     // material tema (Klasik/Cyberpunk/Sultan) dipetakan ke material model Blender
-    cart.add(propModel('gerobak', { Body: skin.body, BodyDark: skin.bodyDark, Trim: skin.trim, Roof: skin.roof, Pole: skin.pole }));
+    cartOld.add(propModel('gerobak', { Body: skin.body, BodyDark: skin.bodyDark, Trim: skin.trim, Roof: skin.roof, Pole: skin.pole }));
   } else {
   // badan gerobak
-  cart.add(box(3.8, 1.0, 1.1, teal, 0, 0.85, 0));
-  cart.add(box(3.9, 0.08, 1.2, wood, 0, 1.39, 0));       // meja atas kayu
-  cart.add(box(3.8, 0.12, 1.1, tealDark, 0, 0.3, 0));     // alas
+  cartOld.add(box(3.8, 1.0, 1.1, teal, 0, 0.85, 0));
+  cartOld.add(box(3.9, 0.08, 1.2, wood, 0, 1.39, 0));       // meja atas kayu
+  cartOld.add(box(3.8, 0.12, 1.1, tealDark, 0, 0.3, 0));     // alas
   // garis dekor kuning
-  cart.add(box(3.82, 0.06, 1.12, skin.trim, 0, 1.25, 0));
+  cartOld.add(box(3.82, 0.06, 1.12, skin.trim, 0, 1.25, 0));
   // roda
   [-1.4, 1.4].forEach(x => {
     const w = cyl(0.32, 0.32, 0.1, 10, mat('#1b1b1b'), x, 0.32, 0.6);
-    w.rotation.x = Math.PI / 2; cart.add(w);
+    w.rotation.x = Math.PI / 2; cartOld.add(w);
     const hub = cyl(0.1, 0.1, 0.12, 8, mat('#9aa0a6'), x, 0.32, 0.62);
-    hub.rotation.x = Math.PI / 2; cart.add(hub);
+    hub.rotation.x = Math.PI / 2; cartOld.add(hub);
   });
   // etalase kaca berisi bungkus mie (sisi kiri)
   const glass = box(1.5, 0.55, 0.7, new THREE.MeshLambertMaterial({ color: '#bfe8ff', transparent: true, opacity: 0.25 }), -1.05, 1.71, 0.12);
-  cart.add(glass);
-  cart.add(box(1.52, 0.04, 0.72, mat('#d0d6da'), -1.05, 1.99, 0.12));
+  cartOld.add(glass);
+  cartOld.add(box(1.52, 0.04, 0.72, mat('#d0d6da'), -1.05, 1.99, 0.12));
   const packColors = ['#e53935', '#fdd835', '#43a047', '#fb8c00', '#e53935', '#fdd835'];
   for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) {
-    cart.add(box(0.2, 0.22, 0.05, mat(packColors[(i + r) % 6]), -1.65 + i * 0.24, 1.56 + r * 0.24, 0.1 - r * 0.1));
+    cartOld.add(box(0.2, 0.22, 0.05, mat(packColors[(i + r) % 6]), -1.65 + i * 0.24, 1.56 + r * 0.24, 0.1 - r * 0.1));
   }
   // tiang & atap
-  [[-1.85, -0.5], [1.85, -0.5], [-1.85, 0.5], [1.85, 0.5]].forEach(([x, z]) => cart.add(cyl(0.04, 0.04, 2.0, 6, skin.pole, x, 2.4, z)));
+  [[-1.85, -0.5], [1.85, -0.5], [-1.85, 0.5], [1.85, 0.5]].forEach(([x, z]) => cartOld.add(cyl(0.04, 0.04, 2.0, 6, skin.pole, x, 2.4, z)));
   const roof = box(4.3, 0.1, 1.7, skin.roof, 0, 3.42, 0);
-  roof.rotation.x = 0.08; cart.add(roof);
-  cart.add(box(0.05, 0.6, 0.05, mat('#cfd3d6'), -1.6, 3.6, 0.65));
-  cart.add(box(0.05, 0.6, 0.05, mat('#cfd3d6'), 1.6, 3.6, 0.65));
+  roof.rotation.x = 0.08; cartOld.add(roof);
+  cartOld.add(box(0.05, 0.6, 0.05, mat('#cfd3d6'), -1.6, 3.6, 0.65));
+  cartOld.add(box(0.05, 0.6, 0.05, mat('#cfd3d6'), 1.6, 3.6, 0.65));
   }   // akhir gerobak prosedural (sebagian, lanjut di bawah)
   // spanduk WARMINDO (tekstur canvas: nama warung & tema bisa diganti)
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 1.0), new THREE.MeshBasicMaterial({ map: TX.bannerTexture(), side: THREE.DoubleSide }));
   banner.position.set(0, 3.98, 0.7); // papan nama di atas atap
   cart.add(banner);
   refs.banner = banner;
+  // v0.33: tukar gerobak lama ↔ HD. Dipanggil skins.js (HD hanya untuk tema Klasik).
+  refs.cartHD = cartHD; refs.cartOld = cartOld; refs.cartHDWanted = true;
+  refs.setCartHD = (on) => {
+    refs.cartHDWanted = on;
+    const use = on && cartHD.children.length > 0;
+    cartHD.visible = use; cartOld.visible = !use;
+    // gerobak HD: atap seng sampai y≈3.16 → spanduk naik sedikit; papan menu jadi papan berdiri di kiri depan;
+    // tabung gas lama disembunyikan (gerobak HD sudah punya 2 tabung melon di rak bawah)
+    banner.position.y = use ? 4.05 : 3.98;
+    if (use) { menuBoard.position.set(-2.05, 0.62, 0.72); menuBoard.rotation.set(-0.12, 0.35, 0); }
+    else { menuBoard.position.set(1.15, 0.86, 0.565); menuBoard.rotation.set(0, 0, 0); }
+    if (refs.gasTank) refs.gasTank.visible = !use;
+    refs.cartHDActive = use;
+  };
+  if (!window.__noHD) onGerobakHD((m) => { cartHD.add(m.clone()); refs.setCartHD(refs.cartHDWanted); });
   if (!P) {
   // renceng kopi/minuman saset tergantung
   const sachetColors = ['#5d4037', '#ffb300', '#6d4c41', '#e53935', '#3949ab', '#8d6e63'];
   for (let i = 0; i < 10; i++) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.22), mat(sachetColors[i % 6], { side: THREE.DoubleSide }));
     s.position.set(-1.75 + i * 0.12, 2.45 - (i % 2) * 0.03, -0.48);
-    cart.add(s);
+    cartOld.add(s);
   }
   }
 
@@ -266,7 +284,8 @@ export function buildWorld(scene) {
   gas.add(cyl(0.05, 0.05, 0.12, 6, mat('#999'), 0, 0.68, 0));
   }
   gas.position.set(2.25, 0, -0.35);
-  cart.add(gas);
+  cart.add(gas); refs.gasTank = gas;
+  if (refs.cartHDActive) gas.visible = false;
 
   // Bohlam kuning hangat menggantung dari atap
   [-1.0, 1.0].forEach((x, i) => {

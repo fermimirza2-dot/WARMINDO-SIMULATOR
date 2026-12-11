@@ -142,3 +142,59 @@ export function bakedModel(name, colors = {}) {
   g.userData.wheels = b.wheels.map(w => { const m = new THREE.Mesh(w.geo, VCOL_MAT); m.position.copy(w.pos); m.userData.r = w.r || 0.3; g.add(m); return m; });
   return g;
 }
+
+// ---------------- v0.33: GEROBAK HD (Tencent AI → Blender, ±40 rb segitiga) ----------------
+// Dimuat di latar setelah game jalan; world.js memasang model ini menggantikan gerobak lama
+// untuk tema Klasik (tema Cyberpunk/Sultan tetap memakai gerobak lama yang bisa diwarnai).
+let GEROBAK_HD = null;
+const GEROBAK_WAIT = new Set();
+export async function loadGerobakHD(url) {
+  const gltf = typeof url === 'string' ? await new GLTFLoader().loadAsync(url) : await new GLTFLoader().parseAsync(url.data, '');
+  const root = gltf.scene;
+  let map = null;
+  root.traverse(o => { if (o.isMesh && o.material && o.material.map) map = o.material.map; });
+  if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
+  const m = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.14 });
+  root.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = false; o.receiveShadow = false; o.userData.noPaint = true; } });
+  root.name = 'GerobakHD';
+  GEROBAK_HD = root;
+  for (const fn of [...GEROBAK_WAIT]) { GEROBAK_WAIT.delete(fn); fn(root); }
+  return true;
+}
+/** Panggil fn(model) begitu gerobak HD siap (langsung bila sudah dimuat). */
+export function onGerobakHD(fn) { if (GEROBAK_HD) fn(GEROBAK_HD); else GEROBAK_WAIT.add(fn); }
+
+// ---------------- v0.33: KENDARAAN HD (dipilih dari sheet Tencent AI, dirapikan di Blender) ----------------
+// Satu GLB berisi node: angkot, bajaj, becak, mobil (city car), van, motor (skuter). Depan = +X, alas y=0.
+const VEH_HD = {};
+export async function loadKendaraanHD(url) {
+  const gltf = typeof url === 'string' ? await new GLTFLoader().loadAsync(url) : await new GLTFLoader().parseAsync(url.data, '');
+  const mats = new Map();
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const src = o.material; let m = mats.get(src);
+    if (!m) {
+      const map = src.map || null; if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
+      m = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.12 }); mats.set(src, m);
+    }
+    o.material = m;
+  });
+  for (const n of ['angkot', 'bajaj', 'becak', 'mobil', 'van', 'motor']) {
+    const node = gltf.scene.getObjectByName(n);
+    if (!node) continue;
+    const g = new THREE.Group(); const c = node.clone(); c.position.set(0, 0, 0); g.add(c);
+    const bb = new THREE.Box3().setFromObject(g); g.userData.len = bb.max.x - bb.min.x;
+    VEH_HD[n] = g;
+  }
+  return true;
+}
+export function hasVehicleHD(n) { return !!VEH_HD[n]; }
+/** Klon kendaraan HD, diskalakan supaya panjangnya sama dengan model lama `ref` (posisi penumpang tetap pas). */
+export function vehicleHD(n, ref, k = 1) {
+  const src = VEH_HD[n]; if (!src) return null;
+  const g = new THREE.Group(); const m = src.children[0].clone(); g.add(m);
+  const rb = new THREE.Box3().setFromObject(ref); const len = (rb.max.x - rb.min.x) * k;
+  m.scale.multiplyScalar(len / src.userData.len);
+  g.userData.wheels = []; g.userData.hd = n; g.userData.body = m;
+  return g;
+}

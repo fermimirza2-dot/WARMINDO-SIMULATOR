@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.32
+# Warmindo Simulator 2.5D — v0.33
+
+> v0.33: Gerobak HD (`assets/gerobak_hd.glb`, Tencent AI → Blender ±40 rb segitiga) menggantikan gerobak lama untuk tema Klasik (tema Cyberpunk/Sultan tetap gerobak lama yang bisa diwarnai) — `world.setCartHD()` dipanggil `skins.js`. Kendaraan HD (`assets/kendaraan_hd.glb`: angkot, bajaj, becak, mobil, van, motor) dipilih dari sheet Tencent (potongan yang utuh saja), depan = +X, diskalakan ke panjang model lama; peluang pakai HD di `traffic.js` (HD_PICK). Tes: `tests/reg_gerobak_kendaraan_hd.py`.
 
 > v0.32: +3 tokoh HD (sari=Mbak Sari langganan, kritikus=Kritikus Kuliner, pak_bejo=bapak di pos kamling). Render 3D dijeda selama minigame 2D (#mg) tampil — timer minigame tidak melambat di HP lemah, hemat baterai.
 

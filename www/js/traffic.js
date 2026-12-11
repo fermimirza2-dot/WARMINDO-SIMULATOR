@@ -10,7 +10,9 @@
 // "ngetem" sebentar di depan pasar.
 // =====================================================================
 import * as THREE from 'three';
-import { bakedModel } from './props3d.js';
+import { bakedModel, vehicleHD, hasVehicleHD } from './props3d.js';
+// v0.33: peluang kendaraan memakai model HD (sisanya model lama yang warnanya acak → tetap beragam)
+const HD_PICK = { mobil: () => (Math.random() < 0.55 ? (Math.random() < 0.6 ? 'mobil' : 'van') : null), angkot: () => (Math.random() < 0.6 ? 'angkot' : null), bajaj: () => 'bajaj', becak: () => 'becak', motor: () => (Math.random() < 0.35 ? 'motor' : null) };
 import { CharacterSprite, townLook, lookFor, randomBuild } from './characters.js';
 import * as TX from './textures.js';
 
@@ -49,7 +51,9 @@ class Vehicle {
     this.sys = sys; this.type = type; this.T = T; this.dir = dir;
     const colors = T.colorKey ? { [T.colorKey]: pick(T.colors) } : {};
     if (!T.two && type !== 'becak' && type !== 'bakso') colors.Steel = '#59616a';      // velg lebih gelap
-    this.group = bakedModel(T.model, colors);
+    const old = bakedModel(T.model, colors);
+    const hdn = !window.__noHD && HD_PICK[type] ? HD_PICK[type]() : null;
+    this.group = (hdn && hasVehicleHD(hdn) && vehicleHD(hdn, old)) || old;
     this.group.rotation.y = dir > 0 ? 0 : Math.PI;
     const bb = new THREE.Box3().setFromObject(this.group);
     this.len = bb.max.x - bb.min.x; this.w = bb.max.z - bb.min.z;

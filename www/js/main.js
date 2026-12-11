@@ -5,7 +5,7 @@ import { Game } from './game.js';
 import { installTouchPolish } from './haptics.js';
 import { loadCharacterModel, loadHDCharacter } from './characters3d.js';
 const HD_TOKOH = ['pak_mirza', 'gojek', 'dek_yusuf_pelayan', 'nenek_karsiyem', 'mbok_sarti', 'bang_sueb_tukang_parkir', 'sari', 'kritikus', 'pak_bejo'];
-import { loadPropModels } from './props3d.js';
+import { loadPropModels, loadGerobakHD, loadKendaraanHD } from './props3d.js';
 import { installErrorLog } from './errlog.js';
 import { installPainterly } from './painterly.js';   // v0.26: gaya lukis untuk objek 3D
 installPainterly();
@@ -47,6 +47,9 @@ async function boot() {
     if (ch.status === 'fulfilled' && !window.__noHD) {
       for (const n of HD_TOKOH) tryLoad((u) => loadHDCharacter(n, u), 'tokoh/' + n).catch(e => console.warn('Tokoh HD gagal', n, e));
     }
+    // v0.33: gerobak HD (dimuat di latar; gerobak lama tampil dulu)
+    if (pr.status === 'fulfilled' && !window.__noHD) tryLoad(loadGerobakHD, 'gerobak_hd').catch(e => console.warn('Gerobak HD gagal', e));
+    if (pr.status === 'fulfilled' && !window.__noHD) tryLoad(loadKendaraanHD, 'kendaraan_hd').catch(e => console.warn('Kendaraan HD gagal', e));
   }
   installTouchPolish();               // bounce + getar + anti-zoom
   try {
