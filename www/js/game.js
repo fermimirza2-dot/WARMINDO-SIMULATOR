@@ -943,6 +943,10 @@ export class Game {
     this.tutorial.update();
     this.ui.syncBubbles(this.customers.list, this.selected, this.camera, this.w, this.h);
     if (this.backdrop) this.backdrop.update();
+    // v0.31: minigame 2D (#mg) menutup layar penuh & buram — jangan render dunia 3D di belakangnya
+    // (hemat GPU/baterai, dan timer minigame tidak melambat di HP lemah).
+    const mgEl = this._mgEl || (this._mgEl = document.getElementById('mg'));
+    if (mgEl && mgEl.classList.contains('show')) return;
     this.renderer.render(this.scene, this.camera);
   }
 
