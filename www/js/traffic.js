@@ -13,6 +13,8 @@ import * as THREE from 'three';
 import { bakedModel, vehicleHD, hasVehicleHD } from './props3d.js';
 // v0.33: peluang kendaraan memakai model HD (sisanya model lama yang warnanya acak → tetap beragam)
 const HD_PICK = { mobil: () => (Math.random() < 0.55 ? (Math.random() < 0.6 ? 'mobil' : 'van') : null), angkot: () => (Math.random() < 0.6 ? 'angkot' : null), bajaj: () => 'bajaj', becak: () => 'becak', motor: () => (Math.random() < 0.35 ? 'motor' : null) };
+// Lab simulasi (F9): paksa semua kendaraan yang punya model HD memakai HD
+const HD_ALL = { mobil: () => (Math.random() < 0.6 ? 'mobil' : 'van'), angkot: () => 'angkot', bajaj: () => 'bajaj', becak: () => 'becak', motor: () => 'motor' };
 import { CharacterSprite, townLook, lookFor, randomBuild } from './characters.js';
 import * as TX from './textures.js';
 
@@ -44,19 +46,23 @@ const POP = {
 };
 
 let BEAM_GEO = null, BEAM_MAT = null;
+let UID = 0;
 
 class Vehicle {
   constructor(sys, type, dir) {
     const T = TYPES[type];
-    this.sys = sys; this.type = type; this.T = T; this.dir = dir;
+    this.sys = sys; this.type = type; this.T = T; this.dir = dir; this.uid = ++UID;
     const colors = T.colorKey ? { [T.colorKey]: pick(T.colors) } : {};
     if (!T.two && type !== 'becak' && type !== 'bakso') colors.Steel = '#59616a';      // velg lebih gelap
     const old = bakedModel(T.model, colors);
-    const hdn = !window.__noHD && HD_PICK[type] ? HD_PICK[type]() : null;
+    const hdn = window.__noHD ? null : window.__hdAll ? (HD_ALL[type] ? HD_ALL[type]() : null) : (HD_PICK[type] ? HD_PICK[type]() : null);
     this.group = (hdn && hasVehicleHD(hdn) && vehicleHD(hdn, old)) || old;
     this.group.rotation.y = dir > 0 ? 0 : Math.PI;
     const bb = new THREE.Box3().setFromObject(this.group);
     this.len = bb.max.x - bb.min.x; this.w = bb.max.z - bb.min.z;
+    // v0.33.1: model HD sedikit lebih lebar (spion, atap becak) → jatah lajur tetap selebar model lama,
+    // supaya becak/bajaj HD di lajur pinggir tidak "menutup" lajur mobil (lalu lintas jadi lambat)
+    if (this.group !== old) { const ob = new THREE.Box3().setFromObject(old); this.w = Math.min(this.w, ob.max.z - ob.min.z + 0.04); }
     this.wheels = this.group.userData.wheels;
     this.group.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
     // pengendara
@@ -104,7 +110,7 @@ class Vehicle {
 
   respawn(x) {
     this.x = x; this.v = this.vmax * 0.8;
-    this.tz = this.z = this.trackZ(); this.overtake = 0; this.ngetemDone = false; this.stopT = 0;
+    this.tz = this.z = this.trackZ(); this.overtake = 0; this.ngetemDone = false; this.stopT = 0; this.merge = false;
     this.vmax = rnd(this.T.speed[0], this.T.speed[1]);
     for (const c of this.chars) if (c !== this.walkerChar && Math.random() < 0.5) { const L = townLook(); if (this.type === 'motor' && c === this.rider) L.hair = Math.random() < 0.7 ? 'helmet' : L.hair; c.look = L; c.applyLook(); }
   }
@@ -154,6 +160,23 @@ export class Traffic {
     this.walkers.forEach((w, i) => { w.on = f >= 0.8 || i < 2; w.c.group.visible = w.on; });
   }
 
+  /** v0.33.1: ganti model semua kendaraan (dipanggil saat model HD selesai dimuat — kendaraan awal dibuat
+   *  sebelum HD siap — atau dari Lab Simulasi). Posisi, kecepatan, status aktif & lajur dipertahankan. */
+  rebuildModels() {
+    const VC = this.vehicles[0] && this.vehicles[0].constructor; if (!VC) return 0;
+    let n = 0;
+    this.vehicles = this.vehicles.map((v) => {
+      if (this.g.explore && this.g.explore.ride && this.g.explore.ride.vehicle === v) return v;   // jangan ganti yang sedang dinaiki
+      const nv = new VC(this, v.type, v.dir);
+      nv.x = v.x; nv.z = v.z; nv.tz = v.tz; nv.v = v.v; nv.vmax = v.vmax; nv.overtake = v.overtake; nv.stopT = v.stopT; nv.ngetemDone = v.ngetemDone;
+      nv.on = v.on; nv.group.visible = v.group.visible; nv.group.position.set(nv.x, 0, nv.z);
+      this.scene.remove(v.group); n++;
+      return nv;
+    });
+    this.setNight(this.night);
+    return n;
+  }
+
   setNight(on) {
     this.night = on;
     for (const v of this.vehicles) {
@@ -186,8 +209,12 @@ export class Traffic {
     for (const o of this.vehicles) {
       if (o === v || o.dir !== v.dir || o.on === false) continue;
       if (Math.abs(o.z - z) > (o.w + v.w) / 2 + 0.05) continue;
-      const d = (o.x - v.x) * v.dir - (o.len + v.len) / 2;
-      if (d > -0.3 && d < gap) { gap = d; who = o; }
+      // v0.33.1: dulu `d > -0.3` → kendaraan yang sudah telanjur tumpang > 30 cm dianggap tak ada & ditembus.
+      // Sekarang: siapa pun yang titik tengahnya di depan dihitung (gap bisa negatif → berhenti sampai lepas).
+      const ahead = (o.x - v.x) * v.dir;
+      if (ahead < 0 || (ahead === 0 && o.uid < v.uid)) continue;
+      const d = ahead - (o.len + v.len) / 2;
+      if (d < gap) { gap = d; who = o; }
     }
     for (const q of this.peds) {                                     // v0.14: pejalan dikawal (nenek) selalu diberi jalan
       if (Math.abs(q.z - z) > v.w / 2 + 0.4) continue;
@@ -231,17 +258,25 @@ export class Traffic {
       // angkot ngetem di depan pasar
       if (T.ngetem && v.dir > 0 && !v.ngetemDone) {
         const d = NGETEM_X - v.x;
-        if (d > 0 && d < 7) { v.tz = LANES[1].curb + 0.25; want = Math.min(want, 0.6 + d * 0.7); }
+        // v0.33.1: menepi hanya kalau lajur pinggir kosong (motor/sepeda/becak); kalau penuh, batal ngetem
+        if (d > 0 && d < 7 && v.tz !== LANES[1].curb + 0.25) { if (this.trackClear(v, LANES[1].curb + 0.25, 3, 7)) v.tz = LANES[1].curb + 0.25; else v.ngetemDone = true; }
+        if (d > 0 && d < 7 && !v.ngetemDone) want = Math.min(want, 0.6 + d * 0.7);
         if (Math.abs(d) < 0.4 && v.stopT === 0) v.stopT = rnd(3, 6);
       }
       if (v.stopT > 0) {
         want = 0; v.stopT -= dt;
-        if (v.stopT <= 0) { v.stopT = 0; v.ngetemDone = true; v.tz = v.trackZ(); }
+        if (v.stopT <= 0) { v.stopT = 0; v.ngetemDone = true; v.merge = true; }
       }
+      // v0.33.1: selesai ngetem → tunggu lajur tengah kosong baru kembali (tidak memotong mobil)
+      if (v.merge) { if (this.trackClear(v, v.trackZ(), 4, 3)) { v.merge = false; v.tz = v.trackZ(); } else want = Math.min(want, 0.8); }
       // jarak ke depan
       const [gap, who] = this.gapAhead(v, v.z);
+      // ikut cek lajur tujuan saat sedang pindah lajur (menyalip / menepi / kembali)
+      let gap2 = 99;
+      if (Math.abs(v.tz - v.z) > 0.15) [gap2] = this.gapAhead(v, v.tz);
+      const gapMin = Math.min(gap, gap2);
       const safe = 0.7 + v.v * 0.45;
-      if (gap < safe) want = Math.min(want, Math.max(0, (gap - 0.5) * 2.2));
+      if (gapMin < safe) want = Math.min(want, Math.max(0, (gapMin - 0.5) * 2.2));
       // motor/sepeda menyalip lewat jalur mobil
       if (T.two) {
         const carZ = LANES[v.dir].car;
@@ -269,8 +304,9 @@ export class Traffic {
       // putaran balik di ujung jalan
       if ((v.dir > 0 && v.x > X1) || (v.dir < 0 && v.x < X0)) {
         let nx = v.dir > 0 ? X0 - rnd(0, 6) : X1 + rnd(0, 6);
-        for (let k = 0; k < 6; k++) {
-          const hit = this.vehicles.some(o => o !== v && o.dir === v.dir && Math.abs(o.x - nx) < (o.len + v.len) / 2 + 2);
+        // v0.33.1: cari celah lebih jauh (jalan ramai) & cek SEMUA lajur searah, bukan cuma lajur sendiri
+        for (let k = 0; k < 14; k++) {
+          const hit = this.vehicles.some(o => o !== v && o.on !== false && o.dir === v.dir && Math.abs(o.x - nx) < (o.len + v.len) / 2 + 2);
           if (!hit) break; nx -= v.dir * 4;
         }
         v.respawn(nx);

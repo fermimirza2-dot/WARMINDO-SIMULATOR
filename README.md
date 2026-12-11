@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.33
+# Warmindo Simulator 2.5D — v0.33.1
+
+> v0.33.1: Lalu lintas tidak lagi saling tembus (`gapAhead` menghitung kendaraan yang sudah tumpang; angkot ngetem cek lajur pinggir & tunggu lajur tengah kosong; respawn cek semua lajur searah). Kendaraan awal diganti ke HD begitu model HD selesai dimuat (`Traffic.rebuildModels`). Lab Simulasi Lalu Lintas: tekan F9 di PC (`js/simlab.js`).
 
 > v0.33: Gerobak HD (`assets/gerobak_hd.glb`, Tencent AI → Blender ±40 rb segitiga) menggantikan gerobak lama untuk tema Klasik (tema Cyberpunk/Sultan tetap gerobak lama yang bisa diwarnai) — `world.setCartHD()` dipanggil `skins.js`. Kendaraan HD (`assets/kendaraan_hd.glb`: angkot, bajaj, becak, mobil, van, motor) dipilih dari sheet Tencent (potongan yang utuh saja), depan = +X, diskalakan ke panjang model lama; peluang pakai HD di `traffic.js` (HD_PICK). Tes: `tests/reg_gerobak_kendaraan_hd.py`.
 

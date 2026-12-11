@@ -49,11 +49,17 @@ async function boot() {
     }
     // v0.33: gerobak HD (dimuat di latar; gerobak lama tampil dulu)
     if (pr.status === 'fulfilled' && !window.__noHD) tryLoad(loadGerobakHD, 'gerobak_hd').catch(e => console.warn('Gerobak HD gagal', e));
-    if (pr.status === 'fulfilled' && !window.__noHD) tryLoad(loadKendaraanHD, 'kendaraan_hd').catch(e => console.warn('Kendaraan HD gagal', e));
+    if (pr.status === 'fulfilled' && !window.__noHD) tryLoad(loadKendaraanHD, 'kendaraan_hd')
+      .then(() => { const tr = window.__game && window.__game.traffic; if (tr) tr.rebuildModels(); })   // v0.33.1: kendaraan awal ikut jadi HD
+      .catch(e => console.warn('Kendaraan HD gagal', e));
   }
   installTouchPolish();               // bounce + getar + anti-zoom
   try {
     window.__game = new Game(canvas); // diekspos untuk debugging di console
+    // v0.33.1: Lab Simulasi Lalu Lintas untuk uji di PC — tekan F9 (atau buka dengan #lab di URL)
+    const openLab = () => import('./simlab.js').then(m => m.toggleSimLab(window.__game));
+    window.addEventListener('keydown', (e) => { if (e.key === 'F9') { e.preventDefault(); openLab(); } });
+    if (/[#?&]lab\b/.test(location.href)) setTimeout(openLab, 4000);
     const boot = document.getElementById('boot');
     if (boot) { boot.classList.add('hide'); setTimeout(() => boot.remove(), 400); }
   } catch (err) {
