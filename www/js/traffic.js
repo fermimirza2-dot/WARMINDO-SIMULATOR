@@ -12,9 +12,10 @@
 import * as THREE from 'three';
 import { bakedModel, vehicleHD, hasVehicleHD } from './props3d.js';
 // v0.33: peluang kendaraan memakai model HD (sisanya model lama yang warnanya acak → tetap beragam)
-const HD_PICK = { mobil: () => (Math.random() < 0.55 ? (Math.random() < 0.6 ? 'mobil' : 'van') : null), angkot: () => (Math.random() < 0.6 ? 'angkot' : null), bajaj: () => 'bajaj', becak: () => 'becak', motor: () => (Math.random() < 0.35 ? 'motor' : null) };
+// v0.33.3: semua mobil pakai paket mobil low-poly bertekstur, pikap → van Transit, angkot/bajaj/becak/motor HD
+const HD_PICK = { mobil: () => 'mobil', pickup: () => 'transit', angkot: () => 'angkot', bajaj: () => 'bajaj', becak: () => 'becak', motor: () => 'motor' };   // v0.33.3: semua motor HD
 // Lab simulasi (F9): paksa semua kendaraan yang punya model HD memakai HD
-const HD_ALL = { mobil: () => (Math.random() < 0.6 ? 'mobil' : 'van'), angkot: () => 'angkot', bajaj: () => 'bajaj', becak: () => 'becak', motor: () => 'motor' };
+const HD_ALL = HD_PICK;
 import { CharacterSprite, townLook, lookFor, randomBuild } from './characters.js';
 import * as TX from './textures.js';
 
@@ -57,7 +58,8 @@ class Vehicle {
     if (!T.two && type !== 'becak' && type !== 'bakso') colors.Steel = '#59616a';      // velg lebih gelap
     const old = bakedModel(T.model, colors);
     const hdn = window.__noHD ? null : window.__hdAll ? (HD_ALL[type] ? HD_ALL[type]() : null) : (HD_PICK[type] ? HD_PICK[type]() : null);
-    this.group = (hdn && hasVehicleHD(hdn) && vehicleHD(hdn, old)) || old;
+    const tint = type === 'motor' && colors.Moto && colors.Moto !== '#f5f5f5' ? colors.Moto : null;   // v0.33.3: skuter HD warna-warni
+    this.group = (hdn && hasVehicleHD(hdn) && vehicleHD(hdn, old, 1, tint)) || old;
     this.group.rotation.y = dir > 0 ? 0 : Math.PI;
     const bb = new THREE.Box3().setFromObject(this.group);
     this.len = bb.max.x - bb.min.x; this.w = bb.max.z - bb.min.z;

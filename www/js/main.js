@@ -5,7 +5,7 @@ import { Game } from './game.js';
 import { installTouchPolish } from './haptics.js';
 import { loadCharacterModel, loadHDCharacter } from './characters3d.js';
 const HD_TOKOH = ['pak_mirza', 'gojek', 'dek_yusuf_pelayan', 'nenek_karsiyem', 'mbok_sarti', 'bang_sueb_tukang_parkir', 'sari', 'kritikus', 'pak_bejo'];
-import { loadPropModels, loadGerobakHD, loadKendaraanHD } from './props3d.js';
+import { loadPropModels, loadGerobakHD, loadKendaraanHD, loadMobilHD } from './props3d.js';
 import { installErrorLog } from './errlog.js';
 import { installPainterly } from './painterly.js';   // v0.26: gaya lukis untuk objek 3D
 installPainterly();
@@ -40,7 +40,12 @@ async function boot() {
     // .glb (APK) dulu; versi web memakai .gltf.json (isi sama) bila .glb tidak tersedia
     // v0.19.1: halaman artifact melarang fetch(data:…), jadi .gltf.json dirakit ulang jadi GLB di memori
     const tryLoad = (fn, base) => fn(`assets/${base}.glb`).catch(async () => fn({ data: await gltfJsonToGlb(`assets/${base}.gltf.json`) }));
-    const [ch, pr] = await Promise.allSettled([tryLoad(loadCharacterModel, 'karakter'), tryLoad(loadPropModels, 'properti')]);
+    // v0.33.3: kendaraan HD dimuat bareng aset utama supaya motor parkir di kota (dibangun saat start) sudah HD
+    const vehHD = window.__noHD ? Promise.resolve(false) : Promise.all([
+      tryLoad(loadKendaraanHD, 'kendaraan_hd').catch(e => { console.warn('Kendaraan HD gagal', e); return false; }),
+      tryLoad(loadMobilHD, 'mobil_hd').catch(e => { console.warn('Mobil HD gagal', e); return false; }),
+    ]);
+    const [ch, pr] = await Promise.allSettled([tryLoad(loadCharacterModel, 'karakter'), tryLoad(loadPropModels, 'properti'), vehHD]);
     if (ch.status === 'rejected') console.warn('Model karakter 3D gagal dimuat, pakai sprite 2D', ch.reason);
     if (pr.status === 'rejected') console.warn('Model properti gagal dimuat, pakai bentuk lama', pr.reason);
     // v0.31: tokoh HD (Tencent + Blender) — dimuat di latar; tokoh lama dipakai dulu lalu diganti otomatis
@@ -49,9 +54,7 @@ async function boot() {
     }
     // v0.33: gerobak HD (dimuat di latar; gerobak lama tampil dulu)
     if (pr.status === 'fulfilled' && !window.__noHD) tryLoad(loadGerobakHD, 'gerobak_hd').catch(e => console.warn('Gerobak HD gagal', e));
-    if (pr.status === 'fulfilled' && !window.__noHD) tryLoad(loadKendaraanHD, 'kendaraan_hd')
-      .then(() => { const tr = window.__game && window.__game.traffic; if (tr) tr.rebuildModels(); })   // v0.33.1: kendaraan awal ikut jadi HD
-      .catch(e => console.warn('Kendaraan HD gagal', e));
+
   }
   installTouchPolish();               // bounce + getar + anti-zoom
   try {

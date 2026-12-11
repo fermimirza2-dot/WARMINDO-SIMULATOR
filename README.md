@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.33.2
+# Warmindo Simulator 2.5D — v0.33.3
+
+> v0.33.3: Semua mobil lalu lintas pakai paket "24 urban cars" (`assets/mobil_hd.glb`, 19 model dipakai; jenazah/klasik/Porsche/limusin dibuang), pikap → van Transit, angkot 100% HD. Semua motor (lalu lintas, parkir di pangkalan & warung, motor sewaan) pakai skuter HD dengan warna bodi beragam (`vehicleHD(..., tint)`). Kendaraan HD dimuat bersama aset utama saat boot.
 
 > v0.33.2: Kasur kamar kos dipanjangkan 20% & posisi bangun tidur dimulai dari ujung kaki kasur (kepala tak lagi tembus tembok). Lalu lintas 18 → 11 kendaraan. Papan nama lokasi diperkecil (Ojek/Kamling 1.7, lainnya 2.0).
 

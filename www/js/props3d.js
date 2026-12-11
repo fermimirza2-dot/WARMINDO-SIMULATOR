@@ -52,6 +52,11 @@ export function propModel(name, override = {}) {
     const m = override[n] || baseMat(o.material);
     o.material = o.geometry.attributes.color ? aoMat(m) : m;   // v0.26: AO dipanggang di Blender (warna vertex)
   });
+  // v0.33.3: semua motor (parkir di pangkalan/warung, motor sewaan, lalu lintas) pakai skuter HD
+  if (name === 'motor' && !window.__noHD && VEH_HD.motor) {
+    const t = override.Moto && override.Moto.color ? '#' + override.Moto.color.getHexString() : null;
+    const hd = vehicleHD('motor', g, 1, t && t !== '#f5f5f5' ? t : null); if (hd) return hd;
+  }
   return g;
 }
 
@@ -188,11 +193,47 @@ export async function loadKendaraanHD(url) {
   }
   return true;
 }
-export function hasVehicleHD(n) { return !!VEH_HD[n]; }
+// v0.33.3: paket "24 urban cars" (low-poly bertekstur) → semua mobil lalu lintas; transit menggantikan pikap
+const MOBIL_LIST = [];
+export async function loadMobilHD(url) {
+  const gltf = typeof url === 'string' ? await new GLTFLoader().loadAsync(url) : await new GLTFLoader().parseAsync(url.data, '');
+  const mats = new Map();
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const conv = (src) => {
+      let m = mats.get(src);
+      if (!m) {
+        const map = src.map || null; if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
+        m = new THREE.MeshLambertMaterial({ map, color: map ? 0xffffff : src.color, emissiveMap: map, emissive: map ? 0xffffff : 0x000000, emissiveIntensity: 0.12, transparent: src.transparent, opacity: src.opacity });
+        mats.set(src, m);
+      }
+      return m;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+  });
+  const mk = (node) => { const g = new THREE.Group(); const c = node.clone(); c.position.set(0, 0, 0); g.add(c); const bb = new THREE.Box3().setFromObject(g); g.userData.len = bb.max.x - bb.min.x; return g; };
+  for (const node of [...gltf.scene.children]) {
+    if (node.name.startsWith('car_')) MOBIL_LIST.push(mk(node));
+    else if (node.name.startsWith('transit')) VEH_HD.transit = mk(node);
+  }
+  return MOBIL_LIST.length;
+}
+export function hasVehicleHD(n) { return n === 'mobil' ? (MOBIL_LIST.length > 0 || !!VEH_HD.mobil) : !!VEH_HD[n]; }
 /** Klon kendaraan HD, diskalakan supaya panjangnya sama dengan model lama `ref` (posisi penumpang tetap pas). */
-export function vehicleHD(n, ref, k = 1) {
-  const src = VEH_HD[n]; if (!src) return null;
+const TINT_MATS = new Map();
+export function vehicleHD(n, ref, k = 1, tint = null) {
+  const src = n === 'mobil' && MOBIL_LIST.length ? MOBIL_LIST[Math.floor(Math.random() * MOBIL_LIST.length)] : VEH_HD[n]; if (!src) return null;
   const g = new THREE.Group(); const m = src.children[0].clone(); g.add(m);
+  // v0.33.3: warna bodi beragam — tekstur dikalikan warna (dicampur putih 45% supaya detail tetap terbaca)
+  if (tint) {
+    const key = n + tint;
+    let tm = TINT_MATS.get(key);
+    m.traverse(o => {
+      if (!o.isMesh) return;
+      if (!tm) { tm = o.material.clone(); tm.color = new THREE.Color(tint).lerp(new THREE.Color('#ffffff'), 0.45); tm.emissive = tm.color.clone(); TINT_MATS.set(key, tm); }
+      o.material = tm;
+    });
+  }
   const rb = new THREE.Box3().setFromObject(ref); const len = (rb.max.x - rb.min.x) * k;
   m.scale.multiplyScalar(len / src.userData.len);
   g.userData.wheels = []; g.userData.hd = n; g.userData.body = m;
