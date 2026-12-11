@@ -144,7 +144,8 @@ export function buildTown(scene) {
     [TOWN.taman.icon + ' TAMAN', '#2e7d32', t.x, 3.2, t.z1 - 0.4],
     [TOWN.warung.icon + ' WARUNGKU', '#ef6c00', 0.0, 5.0, 0.2],
   ];
-  const labelSprites = labels.map(([txt, bg, x, y, z]) => { const s = labelSprite(txt, bg); s.position.set(x, y, z); s.scale.set(2.8, 0.7, 1); scene.add(s); return s; });   // v0.27: papan nama lebih kecil
+  // v0.33.2: papan nama diperkecil lagi (2.8 → 2.0); Pangkalan Ojek & Pos Kamling dekat kamera → 1.7
+  const labelSprites = labels.map(([txt, bg, x, y, z]) => { const s = labelSprite(txt, bg); const k = /OJEK|KAMLING/.test(txt) ? 1.7 : 2.0; s.position.set(x, y, z); s.scale.set(k, k / 4, 1); scene.add(s); return s; });
 
   scene.add(g);
   chunkMerge(g);

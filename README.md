@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.33.1
+# Warmindo Simulator 2.5D — v0.33.2
+
+> v0.33.2: Kasur kamar kos dipanjangkan 20% & posisi bangun tidur dimulai dari ujung kaki kasur (kepala tak lagi tembus tembok). Lalu lintas 18 → 11 kendaraan. Papan nama lokasi diperkecil (Ojek/Kamling 1.7, lainnya 2.0).
 
 > v0.33.1: Lalu lintas tidak lagi saling tembus (`gapAhead` menghitung kendaraan yang sudah tumpang; angkot ngetem cek lajur pinggir & tunggu lajur tengah kosong; respawn cek semua lajur searah). Kendaraan awal diganti ke HD begitu model HD selesai dimuat (`Traffic.rebuildModels`). Lab Simulasi Lalu Lintas: tekan F9 di PC (`js/simlab.js`).
 

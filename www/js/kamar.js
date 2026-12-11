@@ -54,7 +54,19 @@ export function buildRoom(scene) {
     if (!hasProp(name)) return null;
     const m = propModel(name); m.position.set(x, 0, z); m.rotation.y = rot; g.add(m); return m;
   };
-  put('kasur', -2.6, -1.4); block(-W, -2.05, -D, -0.42);
+  // v0.33.2: kasur dipanjangkan 20% ke arah depan (dulu kepala tokoh HD menembus tembok saat bangun tidur)
+  let bedFront = -0.42;
+  const kasur = put('kasur', -2.6, -1.4);
+  if (kasur) {
+    g.updateMatrixWorld(true);
+    const b0 = new THREE.Box3().setFromObject(kasur);
+    kasur.scale.z = 1.2; g.updateMatrixWorld(true);
+    const b1 = new THREE.Box3().setFromObject(kasur);
+    kasur.position.z += b0.min.z - b1.min.z;             // sisi bantal tetap menempel tembok
+    g.updateMatrixWorld(true);
+    bedFront = b0.min.z + (b1.max.z - b1.min.z) - ROOM.z; // ROOM.z: kamar digeser jauh dari kota
+  }
+  block(-W, -2.05, -D, bedFront);
   put('lemari', -0.75, -2.42); block(-1.42, -0.08, -D, -2.1);
   put('meja_belajar', 1.65, -2.4); block(0.93, 2.37, -D, -2.05);
   put('kursi', 1.6, -1.72, Math.PI); block(1.33, 1.87, -2.02, -1.45);
@@ -96,7 +108,7 @@ export function buildRoom(scene) {
   return {
     group: g, obstacles,
     bounds: { x0: O.x - W + 0.3, x1: O.x + W - 0.25, z0: O.z - D + 0.3, z1: O.z + D - 0.3 },
-    door: at(-W + 0.45, 1.3), bed: at(-1.85, -1.45), bedCenter: at(-2.6, -1.25), wakeStand: at(-1.7, -1.15),
+    door: at(-W + 0.45, 1.3), bed: at(-1.85, -1.45), bedCenter: at(-2.6, bedFront - 0.12), wakeStand: at(-1.7, -1.15),
     karpet: at(0.4, 0.5), dispenser: at(3.0, -1.85), meja: at(1.6, -1.15), lemariFront: at(-0.75, -1.6),
     inside: (p) => Math.abs(p.x - O.x) < 20 && Math.abs(p.z - O.z) < 20,
   };

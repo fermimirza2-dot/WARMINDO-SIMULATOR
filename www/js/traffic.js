@@ -41,8 +41,9 @@ const TYPES = {
 };
 // populasi per lajur
 const POP = {
-  [1]:  ['motor', 'motor', 'motor', 'mobil', 'angkot', 'pickup', 'sepeda', 'bajaj', 'motor'],
-  [-1]: ['motor', 'motor', 'motor', 'mobil', 'angkot', 'becak', 'bakso', 'sepeda', 'mobil'],
+  // v0.33.2: dikurangi 18 → 11 kendaraan (jalan terasa terlalu ramai)
+  [1]:  ['motor', 'mobil', 'angkot', 'motor', 'bajaj', 'pickup'],
+  [-1]: ['motor', 'mobil', 'becak', 'angkot', 'bakso'],
 };
 
 let BEAM_GEO = null, BEAM_MAT = null;
