@@ -494,7 +494,7 @@ export const TOWN = {
 
 export const ACTIVITY = {
   ojek: { energy: 15, timeLimit: 45, base: 5000, perUnit: 320, fastTip: 3000, gameHours: 1.0 },
-  penalti: { energy: 10, shots: 3, prizePerGoal: 3000, buffWin: 0.1, gameHours: 0.5 },
+  penalti: { energy: 10, shots: 3, prizePerGoal: 5000, buffWin: 0.1, gameHours: 0.5 },
   brosur: { energy: 10, cost: 2000, time: 40, people: 5, buffEach: 0.03, gameHours: 0.75 },
   maxTownBuff: 0.3,              // maks bonus pelanggan malam ini dari promosi
   // ----- v0.14/15: minigame di tiap lokasi (sekali per hari, kecuali bakso) -----
@@ -502,7 +502,7 @@ export const ACTIVITY = {
   rapikan:  { time: 25, items: 10, energy: 8, buff: 0.03 },              // kamar: seret barang ke tempatnya
   ayam:     { time: 25, flee: 3.15, cash: 15000, telur: 3, energy: 6 },  // pasar: tangkap ayam lepas (3D)
   telur:    { time: 25, energy: 6, perEgg: 400, maxEgg: 12 },            // pasar: tangkap telur (keranjang)
-  cuci:     { time: 25, spots: 8, maxPay: 20000, energy: 8 },            // pangkalan ojek: semprot→sabun→lap
+  cuci:     { time: 25, spots: 8, maxPay: 12000, energy: 8 },            // pangkalan ojek: semprot→sabun→lap (v0.34: 20rb → 12rb, terlalu besar dibanding minigame lain)
   nenek:    { cash: 10000, rating: 0.03, buff: 0.05, from: 7, to: 16 },  // depan warung: bantu nyebrang (3D)
   tinju:    { time: 45, energy: 10, prize: 10000, buff: 0.05, oppHp: 100, punch: 9, hitDmg: 16, blockDmg: 4, openTime: 1.1, windup: [0.85, 0.5], guard: [0.9, 1.8] },   // v0.21: sasana taman
   sewa:     { price: 6000, minutes: 90 },
@@ -511,7 +511,7 @@ export const ACTIVITY = {
   nongkrong: { tick: 2.6, hours: 0.2, energy: 3, maxGain: 30, buff: 0.03 },   // v0.21: sewa motor di pangkalan (detik nyata = menit/1)
   mancing:  { time: 60, energy: 8, biteWindow: 0.75, green: [0.35, 0.78], buff: 0.04 },   // v0.22: empang dekat pangkalan ojek
   mangga:   { time: 35, energy: 6, hold: 0.45, start: 9, ripenRate: 0.1, ripenAfter: [2], rotAfter: 14, sting: 3, nest: { x: 0.8, y: 0.17 }, price: 1000, energy_gain: 6 },   // v0.22: pohon mangga halaman kos   // v0.21: sewa motor di pangkalan (detik nyata = menit/1)
-  layangan: { time: 40, need: 3, energy: 8, prize: 5000, buff: 0.06 },   // taman: sambar tali lawan
+  layangan: { time: 40, need: 3, energy: 8, prize: 8000, buff: 0.06 },   // v0.34: hadiah 5rb → 8rb   // taman: sambar tali lawan
   bakso:    { price: 12000, energy: 22 },                                // gerobak bakso keliling
   minum:    { energy: 5 },                                               // dispenser kamar
 };

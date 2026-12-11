@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.33.3
+# Warmindo Simulator 2.5D — v0.34.0
+
+> v0.34.0: Visual 10 minigame dirombak. Sprite HD dirender dari model 3D (Blender Workbench, `assets/mg/spr/*.webp`): Pak Mirza 5 pose senam & duduk mancing, kiper Bang Sueb, Bang Kumis (Pak Bejo bersarung tinju) 5 pose, skuter HD untuk cuci motor. Latar sibuk dilembutkan (`drawBgSoft`), ikon jadi stiker (`sticker`), telur/keranjang/mangga/layangan/sarung tinju/timbangan/noda digambar ulang, gawang 3D + penanda bidikan penalti, pohon mangga dilukis ulang. Hadiah: cuci 20rb→12rb, penalti 3rb→5rb/gol, layangan 5rb→8rb, ikan +55–75%, tunggu umpan 1,4–4→0,9–2,5 dtk. Tes: `tests/reg_minigame_visual.py`.
 
 > v0.33.3: Semua mobil lalu lintas pakai paket "24 urban cars" (`assets/mobil_hd.glb`, 19 model dipakai; jenazah/klasik/Porsche/limusin dibuang), pikap → van Transit, angkot 100% HD. Semua motor (lalu lintas, parkir di pangkalan & warung, motor sewaan) pakai skuter HD dengan warna bodi beragam (`vehicleHD(..., tint)`). Kendaraan HD dimuat bersama aset utama saat boot.
 
