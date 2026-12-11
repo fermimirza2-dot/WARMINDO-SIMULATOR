@@ -1,0 +1,23 @@
+# ===== rahasia rilis (JANGAN di-commit) =====
+release/
+*.jks
+*.keystore
+android/keystore.properties
+android/local.properties
+google-services.json
+
+# ===== dependensi & hasil build =====
+node_modules/
+dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/app/src/main/assets/public/
+*.apk
+*.aab
+
+# ===== sistem =====
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,35 @@
+{
+  "name": "warmindo-simulator",
+  "version": "0.31.0",
+  "description": "Warmindo Simulator 2.5D - MVP",
+  "scripts": {
+    "serve": "npx --yes serve www -l 8080",
+    "bundle": "node build.mjs",
+    "cap:install": "npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/app @capacitor/haptics",
+    "cap:add": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android",
+    "apk": "npx cap sync android && cd android && ./gradlew assembleDebug",
+    "aab": "npx cap sync android && node scripts/minify-android.mjs && cd android && ./gradlew bundleRelease assembleRelease",
+    "release": "bash tests/run-qa.sh && npx cap sync android && node scripts/minify-android.mjs && cd android && ./gradlew bundleRelease assembleRelease",
+    "qa": "bash tests/run-qa.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor-community/admob": "^8.5.1",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/haptics": "^8.0.2",
+    "terser": "^5.51.4",
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "@fontsource/baloo-2": "^5.3.0",
+    "esbuild": "^0.24.0"
+  },
+  "type": "module"
+}

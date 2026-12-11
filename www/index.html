@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<!-- Kunci zoom & dukung layar poni (viewport-fit=cover + env(safe-area-inset-*) di CSS) -->
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1222">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:,">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Warmindo Simulator 2.5D</title>
+<!-- Semua aset lokal: tidak ada request ke internet (siap offline / Capacitor) -->
+<link rel="preload" href="fonts/baloo-2-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<!-- Import map: modul "three" diarahkan ke file lokal -->
+<script type="importmap">
+{ "imports": { "three": "./js/vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+
+  <!-- HUD atas: uang, jam, hari, rating (informasi saja, aksi ada di bawah) -->
+  <header id="hud">
+    <div class="hudRow">
+      <div class="pill money"><span class="lbl">Saldo</span><b id="hudMoney">Rp0</b></div>
+      <div class="pill clock"><span class="lbl" id="hudDay">Hari 1</span><b id="hudClock">18.00</b></div>
+      <div class="pill star"><span class="lbl">Rating</span><b><span class="st">★</span> <span id="hudRating">3.0</span></b></div>
+      <button type="button" id="btnShop" class="iconBtn" aria-label="Toko upgrade">🛒</button>
+      <button type="button" id="btnPause" class="iconBtn" aria-label="Jeda">❚❚</button>
+    </div>
+    <div class="shift"><i id="hudShift"></i><span>18.00</span><span>03.00</span></div>
+    <div id="status">
+      <div class="stComfort" id="stComfortWrap"><span>😌 Nyaman</span><div class="meter"><i id="stComfort"></i></div></div>
+      <span class="badge branch" id="stBranch">🏠 Warung Pertama</span>
+      <span class="badge wx" id="stWeather">🌙 Cerah</span>
+      <span class="badge hoki" id="stHoki" hidden>🐱 Hoki</span>
+      <span class="badge dirty" id="stDirty" hidden>🧽 0</span>
+      <span class="badge viral" id="stViral" hidden>🔥 VIRAL</span>
+      <span class="badge viral" id="stViralDay" hidden>🏆 Warung Viral</span>
+      <span class="badge nobarB" id="stNobarB" hidden>⚽ NOBAR TIMNAS</span>
+      <span class="badge cabai" id="stCabai" hidden>🌶️ Cabai mahal</span>
+      <span class="badge gas" id="stGas" hidden>⛽ Gas habis!</span>
+    </div>
+    <div id="orderPanel"></div>
+  </header>
+
+  <!-- tombol samping: buku resep & mode foto -->
+  <div id="sideBtns">
+    <button type="button" id="btnOpenClose" class="iconBtn" aria-label="Buka / tutup warung">🔒</button>
+    <button type="button" id="btnBook" class="iconBtn" aria-label="Buku resep & gelar">📖</button>
+    <button type="button" id="btnPhoto" class="iconBtn" aria-label="Mode foto">📷</button>
+    <button type="button" id="btnQuest" class="iconBtn" aria-label="Misi harian">🎯</button>
+  </div>
+  <aside id="questPanel" aria-label="Misi harian"></aside>
+  <div id="photoCard"></div>
+  <div id="bubbles"></div>
+  <div id="dirtyLayer"></div>
+  <div id="floaters"></div>
+  <div id="blackout" aria-hidden="true"></div>
+  <!-- v0.12: jelajah siang -->
+  <div id="exploreHud" aria-live="polite">
+    <div class="xpRow"><span id="xpPlace">🏪 Depan Warung</span><span class="xpEnergy"><span id="xpEnergyTxt">⚡ 100</span><span class="meter"><i id="xpEnergy"></i></span></span></div>
+    <div id="xpTask" hidden></div>
+  </div>
+  <div id="joyZone" hidden><div id="joyBase"><div id="joyKnob"></div></div><span class="joyHint">👆 Geser layar ke arah mana saja untuk jalan</span></div>
+  <button type="button" id="actBtn" hidden>Aksi</button>
+  <div id="sleepFx" aria-hidden="true"></div>
+  <div id="toast"></div>
+
+  <!-- Zona jempol (40% bawah): aksi kontekstual, nampan, tombol utama -->
+  <footer id="bottom">
+    <div id="eventCard"></div>
+    <div id="ctxBar"></div>
+    <div id="tray">
+      <span class="trayLbl">Nampan</span>
+      <div id="trayItems"></div>
+      <button type="button" id="btnBuang" class="iconBtn small" aria-label="Buang isi nampan">🗑</button>
+    </div>
+    <nav id="actions">
+      <button type="button" id="btnKompor" class="act"><span class="ic">🔥</span>Kompor</button>
+      <button type="button" id="btnRacik" class="act"><span class="ic">🥚</span>Racik</button>
+      <button type="button" id="btnMinum" class="act"><span class="ic">🧋</span>Minum</button>
+      <button type="button" id="btnCamilan" class="act" hidden><span class="ic">🍞</span>Camilan</button>
+      <button type="button" id="btnSaji" class="act serve"><span class="ic">🍽️</span>Sajikan</button>
+    </nav>
+  </footer>
+
+  <!-- Bottom sheet dapur -->
+  <section id="sheet" aria-live="polite">
+    <div class="sheetHead"><h3 id="sheetTitle">Dapur</h3><button type="button" id="sheetClose" class="iconBtn" aria-label="Tutup">✕</button></div>
+    <div id="sheetBody"></div>
+  </section>
+
+  <!-- Modal: menu awal / jeda / ringkasan -->
+  <div id="modal"><div id="modalCard"></div></div>
+
+  <!-- Layar muat (dihapus oleh main.js setelah game siap) -->
+  <div id="boot"><div class="bootLogo">WARMINDO</div><div class="bootSub">Menyalakan kompor…</div></div>
+  <div id="fatal"></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+<!-- Browser lama tanpa ES module -->
+<script nomodule>
+  document.getElementById('fatal').style.display = 'block';
+  document.getElementById('fatal').textContent = 'Browser ini terlalu lama. Perbarui Android System WebView / Chrome untuk memainkan Warmindo Simulator.';
+</script>
+</body>
+</html>
