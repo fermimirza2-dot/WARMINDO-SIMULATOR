@@ -11,8 +11,10 @@ async def main():
         def check(n, ok, x=''):
             print(('✅' if ok else '❌'), n, x); ok or fails.append(n)
         await pg.goto('http://localhost:8765/www/index.html'); await pg.wait_for_timeout(4000)
-        await pg.wait_for_function("async () => { const m=await import('/www/js/characters3d.js'); return ['pak_mirza','gojek','dek_yusuf_pelayan','nenek_karsiyem','mbok_sarti','bang_sueb_tukang_parkir'].every(n=>m.hdReady(n)); }", timeout=40000, polling=1000)
-        check('6 tokoh HD termuat', True)
+        await pg.wait_for_function("async () => { const m=await import('/www/js/characters3d.js'); return ['pak_mirza','gojek','dek_yusuf_pelayan','nenek_karsiyem','mbok_sarti','bang_sueb_tukang_parkir','sari','kritikus','pak_bejo'].every(n=>m.hdReady(n)); }", timeout=40000, polling=1000)
+        check('9 tokoh HD termuat', True)
+        lk = await pg.evaluate("async () => { const c=await import('/www/js/characters.js'); const j=await import('/www/js/juragan.js'); const J=(j.JURAGAN||j.REGULARS||j.default||[]); const s=(Array.isArray(J)?J:Object.values(J)).find(x=>x&&x.id==='sari'); return [c.lookFor('kritikus').hd, s&&s.look.hd, window.__game.explore.npcs ? window.__game.explore.npcs.some(n=>n.c && n.c.hdName==='pak_bejo') : null]; }")
+        check('kritikus/sari/pak_bejo pakai HD', lk[0]=='kritikus' and lk[1]=='sari' and lk[2] is not False, str(lk))
         for _ in range(3):
             await pg.evaluate("() => { const m=document.querySelector('#modal.show .mBtn.primary'); m&&m.click(); }"); await pg.wait_for_timeout(1500)
         await pg.wait_for_timeout(2000)

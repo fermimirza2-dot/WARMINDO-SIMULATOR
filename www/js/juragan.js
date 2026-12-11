@@ -89,7 +89,7 @@ export const REGULARS = [
   },
   {
     id: 'sari', name: 'Mbak Sari (Perawat)', badge: '🩺', fromDay: 4, por: 'por_sari.png',
-    look: { skin: '#e3b18c', shirt: '#dff1f5', pants: '#7fb3c4', hair: 'hijab', hairColor: '#8cc3d4' },
+    look: { skin: '#e3b18c', shirt: '#dff1f5', pants: '#7fb3c4', hair: 'hijab', hairColor: '#8cc3d4', hd: 'sari' },
     order: { noodle: 'goreng', toppings: ['sayur'], drink: 'esteh' },
     perk: { patience: 0.06, text: 'Teman-teman perawat jadi langganan: kesabaran pelanggan +6%' },
     chapters: [

@@ -117,7 +117,7 @@ export class ExploreMode {
     npc(lookFor('ojol'), o.x + 1.6, o.z + 0.5, -0.4);
     // v0.27: bapak-bapak nongkrong di pos kamling (duduk di bale)
     const K = SIT_SPOTS.kamling;
-    for (const [dx, look] of [[-0.75, { skin: '#c48a5c', shirt: '#8a5a2b', pants: '#3a3a3a', hair: 'short', hairColor: '#d9d4cc', mustache: true }], [0.8, { ...lookFor('reguler'), hair: 'peci', hairColor: '#111' }]]) {
+    for (const [dx, look] of [[-0.75, { skin: '#c48a5c', shirt: '#8a5a2b', pants: '#3a3a3a', hair: 'short', hairColor: '#d9d4cc', mustache: true, hd: 'pak_bejo' }], [0.8, { ...lookFor('reguler'), hair: 'peci', hairColor: '#111' }]]) {
       const n = npc(look, K.x + dx, K.z - 0.1, 0, { busy: true, sitter: true });
       n.c.group.position.y = K.lift; n.c.lift = K.lift; n.c.setAnim('sit'); n.c.setEmote(dx < 0 ? 'sleep' : 'music');   // v0.28: ikon HD
     }

@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.31
+# Warmindo Simulator 2.5D — v0.32
+
+> v0.32: +3 tokoh HD (sari=Mbak Sari langganan, kritikus=Kritikus Kuliner, pak_bejo=bapak di pos kamling). Render 3D dijeda selama minigame 2D (#mg) tampil — timer minigame tidak melambat di HP lemah, hemat baterai.
 
 > v0.31: 6 tokoh HD dari Tencent AI (`assets/tokoh/*.glb`, ±7 rb segitiga, tekstur 1024) dipasang ke kerangka & 14 animasi `karakter.glb` lewat `scripts/tokoh-hd-rig.py` (bpy: ambil figur hadap-depan, rampingkan, luruskan lengan pose-A, pindahkan sendi, bobot kulit). `look.hd` di `characters3d.js` memilih model HD (tokoh lama dipakai dulu lalu diganti otomatis). Pemetaan: pak_mirza=tokoh utama, gojek=Bang Jago + separuh ojol, dek_yusuf_pelayan=Mas Pelayan, nenek_karsiyem=Nenek, mbok_sarti=pedagang pasar, bang_sueb=tukang parkir baru. Tes: `tests/reg_tokoh_hd.py`.
 

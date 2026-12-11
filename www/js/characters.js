@@ -57,7 +57,7 @@ export function lookFor(type) {
     case 'skripsi': // hoodie/kaus, kacamata, laptop atau HP (mabar)
       return { ...base, shirt: pick(['#37474f', '#5c6bc0', '#455a64', '#8d6e63']), glasses: Math.random() < 0.6, laptop: Math.random() < 0.6, phone: true };
     case 'kritikus': // baret, kacamata, kumis, buku catatan
-      return { skin: '#e0ac7e', shirt: '#1c1c22', pants: '#2d2d34', hair: 'beret', hairColor: '#1b1410', glasses: true, mustache: true, notebook: true };
+      return { skin: '#e0ac7e', shirt: '#1c1c22', pants: '#2d2d34', hair: 'beret', hairColor: '#1b1410', glasses: true, mustache: true, notebook: true, hd: 'kritikus' };
     case 'penumpang': // ransel, topi, HP — baru turun kereta
       return { ...base, shirt: pick(['#546e7a', '#8e44ad', '#c0392b', '#2c3e50']), hair: pick(['cap', 'short', 'hijab']), backpack: true, phone: true };
     case 'karyawan': // kemeja kantor, celana bahan, kacamata
