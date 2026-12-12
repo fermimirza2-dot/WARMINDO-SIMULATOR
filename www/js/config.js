@@ -76,12 +76,13 @@ export const EVENTS = {
   viralDuration: 60,       // detik warung VIRAL setelah vlogger puas
   viralSpawnMult: 2,       // pelanggan datang 2x lebih cepat
   gasRefillCost: 19000,    // biaya isi ulang tabung 3 kg (nilai game)
-  gasTurns: 6,             // jumlah tap memutar regulator
+  gasTurns: 3,             // jumlah tap memutar regulator (v0.35: 6 → 3)
+  gasMaxPerNight: 2,       // v0.35: gas habis paling banyak 2× semalam
   pengamenTip: 2000,
   pengamenStay: 40,        // detik sebelum pengamen pergi sendiri
   comfortDrop: 0.05,       // kenyamanan turun per detik saat ada pengamen
   comfortRecover: 0.08,
-  qrisChance: 0.2,         // 20% pelanggan bayar QRIS
+  qrisChance: 0.12,        // v0.35: 20% → 12% pelanggan bayar QRIS (game berhenti tiap cek bukti)
   qrisFakeChance: 0.35,    // dari yang QRIS, sebagian palsu
 };
 
@@ -183,7 +184,7 @@ export const BOIL = {
 };
 
 // Berapa kali tap "Aduk" untuk menyeduh minuman saset
-export const STIR_TAPS = 2; // v0.8.1: dulu 4
+export const STIR_TAPS = 1; // v0.35: 1 tap (dulu 2, awalnya 4) — kurangi tap per pesanan
 
 // ---------- Waktu ----------
 export const TIME = {
@@ -200,6 +201,9 @@ export const CUSTOMER = {
   queuePatience: 45,     // detik menunggu di antrean (v0.8.1: dulu 30)
   eatTime: 5.5,          // detik makan
   maxQueue: 3,
+  rookieDays: 7,          // v0.35: hari 1–7 pelanggan lebih sabar
+  rookiePatience: 1.2,
+  autoCleanAfter: 10,     // v0.35: meja kotor dilap sendiri setelah 10 detik dibiarkan
   // Peluang muncul per detik, dikalikan kurva jam ramai di bawah
   baseSpawnPerSec: 0.062, // v0.8.1: dulu 0.11 (pelanggan lebih jarang, total per shift sedikit berkurang)
 };

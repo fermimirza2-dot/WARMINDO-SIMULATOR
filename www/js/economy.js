@@ -96,6 +96,8 @@ export class Economy {
 
   /** Geser rating menuju bintang yang diberikan pelanggan (1..5). */
   addReview(stars) {
+    // v0.35: ulasan ≥3★ tidak menurunkan rating (dulu pemain santai merosot 0,5/malam walau layanannya cukup)
+    if (stars >= 3 && stars < this.rating) return;
     this.rating += (stars - this.rating) * ECONOMY.ratingLerp;
     this.rating = Math.max(1, Math.min(5, this.rating));
   }

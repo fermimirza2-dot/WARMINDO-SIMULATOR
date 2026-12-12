@@ -17,6 +17,7 @@ export class EventManager {
 
   reset() {
     this.timer = EVENTS.firstDelay;
+    this.gasCount = 0;   // v0.35: gas habis maks EVENTS.gasMaxPerNight kali semalam
     this.comfort = 1;     // 0..1, kenyamanan pelanggan
     this.viral = 0;       // sisa detik status VIRAL
     if (this.pengamen) this.removePengamen();
@@ -50,7 +51,8 @@ export class EventManager {
       const options = [];
       const n = g.night, h = g.clock.hour;
       const cardFree = !this.pengamen && !n.busy;          // kartu event hanya satu
-      if (!g.kitchen.gasOut) options.push(['gas', busy >= 2 ? 2 : 1]);
+      // v0.35: dulu bobot 2 saat ramai & tanpa batas → 5–6× semalam (±Rp110rb). Sekarang bobot tetap, maks 2×/malam.
+      if (!g.kitchen.gasOut && (this.gasCount || 0) < EVENTS.gasMaxPerNight && busy < 4) options.push(['gas', 0.8]);
       if (cardFree) options.push(['pengamen', 1]);
       // v0.9: kejadian malam baru (maks sekali per malam)
       if (cardFree && !n.blackoutToday && h >= 19.5 && h < 26) options.push(['mati', 0.7]);
@@ -73,6 +75,7 @@ export class EventManager {
   // =================================================================
   triggerGas() {
     const g = this.g;
+    this.gasCount = (this.gasCount || 0) + 1;
     g.kitchen.killGas();
     g.ui.toast('⛽ Gas 3 kg habis! Kompor mati', 'warn');
     g.sfx.alarm();

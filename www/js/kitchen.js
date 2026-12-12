@@ -105,7 +105,9 @@ export class Kitchen {
             <span class="ic">${ico(n)}</span><span>${n.name}</span><small>${this.ingTag('noodle', n.id, n.cost)}</small></button>`).join('');
         return `<div class="burner">${head}<div class="grid2">${opts}</div></div>`;
       }
+      const st = b.t < z.greenStart ? 'raw' : b.t <= z.greenEnd ? 'pas' : 'soft';
       return `<div class="burner busy">${head}
+        <div class="pot" id="pot${i}" data-st="${st}"><div class="potIn"><div class="mie"></div><i></i><i></i><i></i></div><div class="steam"><b></b><b></b><b></b></div></div>
         <div class="bRow"><div class="boil">
           <div class="zones">
             <span class="zy" style="width:${z.greenStart * 100}%">Mentah</span>
@@ -209,6 +211,7 @@ export class Kitchen {
       const w = this.wanted();
       // satu-satunya rebusan selesai & pesanan butuh topping -> lanjut ke Racik
       if (toTray && !this.playerBoiling && w && w.toppings.length) setTimeout(() => { if (this.mode === 'kompor' && !this.playerBoiling) this.open('racik'); }, 600);
+      else if (toTray && !this.playerBoiling && w && w.drink && !this.tray.drink) setTimeout(() => { if (this.mode === 'kompor' && !this.playerBoiling) this.open('minum'); }, 600);   // v0.35
       else if (!this.playerBoiling && this.burners.length === 1) setTimeout(() => { if (this.mode === 'kompor' && !this.playerBoiling) this.close(); }, 600);
       else this.renderKompor();
     }
@@ -298,7 +301,7 @@ export class Kitchen {
     this.ui.openSheet('🥚 Racik topping', `${canAuto ? '<div class="row"><button type="button" class="big" data-act="auto">⚡ Racik Sesuai Pesanan</button></div>' : ''}<div class="grid3">${html}</div>
       <div class="row"><button type="button" class="big ${canAuto ? 'ghost' : ''}" data-act="done">Selesai</button></div>`);
     body.querySelectorAll('[data-t]').forEach(b => b.onclick = () => this.toggleTopping(b.dataset.t));
-    body.querySelector('[data-act=done]').onclick = () => this.close();
+    body.querySelector('[data-act=done]').onclick = () => this.nextAfterRacik();
     const auto = body.querySelector('[data-act=auto]');
     if (auto) auto.onclick = () => this.autoRacik(want, avail);
   }
@@ -309,7 +312,13 @@ export class Kitchen {
     for (const id of want.toppings) if (avail.has(id) && !this.tray.toppings.has(id)) this.addTopping(id);
     this.sfx.pop();
     this.onTrayChange();
-    this.close();
+    this.nextAfterRacik();
+  }
+
+  /** v0.35: selesai racik → langsung ke Minum bila pesanan minta minuman & nampan belum ada (hemat 1 tap). */
+  nextAfterRacik() {
+    const w = this.wanted();
+    if (w && w.drink && !this.tray.drink && !this.stir) this.open('minum'); else this.close();
   }
 
   addTopping(id) {
@@ -535,6 +544,7 @@ export class Kitchen {
       b.t += dt / BOIL.duration * (this.boilSlow || 1) * (this.boilSpeed || 1);  // lebih lambat saat tutorial · v0.24 skill Tangan Cepat
       const needle = this.mode === 'kompor' ? this.ui.el.sheetBody.querySelector('#needle' + i) : null;
       if (needle) needle.style.left = Math.min(100, b.t * 100) + '%';
+      if (needle) { const pot = this.ui.el.sheetBody.querySelector('#pot' + i), z = this.zone(); if (pot) { const st = b.t < z.greenStart ? 'raw' : b.t <= z.greenEnd ? 'pas' : 'soft'; if (pot.dataset.st !== st) pot.dataset.st = st; } }
       if (b.t >= 1 && !b.koki) this.finishBurner(i, 'lembek', `Tungku ${i + 1}: kelamaan, mie lembek!`, 'warn');
     });
   }

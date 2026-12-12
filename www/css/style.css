@@ -80,11 +80,12 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:#222;border-bottom:0}
 .bubble .bTable{font-size:12px;font-weight:800;color:#777;line-height:1}
 .bubble .bIcons{font-size:14px;line-height:1.15;letter-spacing:-1px;display:flex;flex-wrap:wrap;justify-content:center;max-width:50px}
-.bubble .pat{display:block;width:100%;height:5px;background:#ddd;border-radius:3px;overflow:hidden}
+.bubble .pat{display:block;width:100%;height:8px;background:#ddd;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .bubble .pat i{display:block;height:100%}
 .bubble.sel{border-color:var(--red);background:#fff6c2;z-index:2}
 .bubble.sel .bTable{color:var(--red)}
-.bubble.urgent{animation:shake .5s infinite}
+.bubble.urgent{animation:shake .5s infinite, urgentGlow .7s ease-in-out infinite alternate}
+@keyframes urgentGlow{from{box-shadow:0 0 0 2px #ff4d4d,0 4px 10px rgba(0,0,0,.35)}to{box-shadow:0 0 0 5px rgba(255,77,77,.35),0 0 16px #ff4d4d}}
 .bubble.queue{min-width:40px;opacity:.9}
 .bBadge{position:absolute;top:-12px;right:-10px;font-size:15px;background:#fff;border:2px solid #222;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;line-height:1}
 .bubble[data-type=misterius]{background:#2b1d45;color:#fff;border-color:#b388ff;box-shadow:0 0 14px #a45bff}
@@ -707,7 +708,7 @@ body.explore #ctxBar,body.explore #questPanel,body.explore #bubbles,body.explore
   #actions{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr}
   .act{min-height:52px!important}
   /* panel dapur jadi panel samping kanan supaya warung tetap terlihat */
-  #sheet{left:auto!important;right:calc(var(--sar) + 8px)!important;top:calc(var(--sat) + 8px);bottom:calc(var(--sab) + 8px);width:min(440px,50vw)!important;
+  #sheet{left:auto!important;right:calc(var(--sar) + 8px)!important;top:auto;bottom:calc(var(--sab) + 8px);width:min(420px,46vw)!important;max-height:calc(100% - var(--sat) - var(--sab) - 16px)!important;overflow:auto;
     max-height:none;border-radius:20px;transform:translateX(112%)!important;box-shadow:-6px 0 0 var(--red),0 10px 30px rgba(0,0,0,.5);padding-bottom:12px}
   #sheet.open{transform:none!important}
   body.sheet-open #bottom{visibility:visible;left:calc(var(--sal) + 8px);transform:none;width:min(48vw,520px);flex-direction:column}
@@ -974,3 +975,34 @@ button .ic img.ic{width:2em;height:2em;display:block;margin:0 auto}
 #zoneCard.show{opacity:1;transform:translate(-50%,0) scale(1)}
 #zoneCard img{display:block;width:100%;height:auto}
 #zoneCard b{display:block;padding:5px 10px;color:#ffe9b0;font-size:15px;text-align:center;background:linear-gradient(#5a2a12,#3a1a0a)}
+
+/* v0.35: tombol konteks (pesanan online, bersihkan meja, Wi-Fi) jadi CHIP ringkas — tidak lagi spanduk selebar layar yang menutupi warung */
+#ctxBar{justify-content:flex-start;flex-wrap:wrap}
+.ctxBtn{flex:0 1 auto;min-height:40px;max-width:260px;padding:0 14px;font-size:13.5px;border-radius:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctxBtn.online{animation:pulse 1.4s infinite}
+
+/* v0.35: panci di tungku — mie berubah warna (keras → pas → lembek), uap & gelembung beranimasi */
+.pot{position:relative;width:132px;height:74px;margin:4px auto 6px}
+.pot .potIn{position:absolute;left:10px;right:10px;bottom:0;height:52px;background:linear-gradient(#9aa4ab,#5f6a72);border:3px solid #2b2140;border-radius:6px 6px 26px 26px;overflow:hidden}
+.pot .potIn::before,.pot .potIn::after{content:"";position:absolute;top:8px;width:14px;height:8px;background:#2b2140;border-radius:4px}
+.pot .potIn::before{left:-3px}.pot .potIn::after{right:-3px}
+.pot .mie{position:absolute;left:6px;right:6px;top:6px;height:22px;border-radius:50%;transition:background .4s;
+  background:repeating-radial-gradient(circle at 30% 50%,#f6d36b 0 3px,#e9b840 3px 6px)}
+.pot[data-st=pas] .mie{background:repeating-radial-gradient(circle at 30% 50%,#ffe28a 0 3px,#f2c14e 3px 6px);box-shadow:0 0 10px #ffd23f}
+.pot[data-st=soft] .mie{background:repeating-radial-gradient(circle at 30% 50%,#f3ead2 0 3px,#d9cfb2 3px 6px)}
+.pot .potIn i{position:absolute;bottom:10px;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.75);animation:bubl 1.1s infinite}
+.pot .potIn i:nth-child(2){left:30%}.pot .potIn i:nth-child(3){left:55%;animation-delay:.35s}.pot .potIn i:nth-child(4){left:75%;animation-delay:.7s}
+@keyframes bubl{from{transform:translateY(0);opacity:1}to{transform:translateY(-26px);opacity:0}}
+.pot .steam{position:absolute;left:0;right:0;top:0;height:26px}
+.pot .steam b{position:absolute;bottom:0;width:10px;height:22px;border-radius:50%;background:rgba(255,255,255,.85);filter:blur(3px);animation:steamUp 1.6s infinite}
+.pot .steam b:nth-child(1){left:34%}.pot .steam b:nth-child(2){left:48%;animation-delay:.5s}.pot .steam b:nth-child(3){left:62%;animation-delay:1s}
+@keyframes steamUp{from{transform:translateY(8px) scaleX(.6);opacity:0}40%{opacity:.9}to{transform:translateY(-18px) scaleX(1.3);opacity:0}}
+.pot[data-st=pas]::after{content:"PAS!";position:absolute;right:-6px;top:-4px;background:#3ecf6e;color:#06311a;font-weight:900;font-size:12px;padding:2px 7px;border-radius:10px;border:2px solid #2b2140}
+.pot[data-st=soft]::after{content:"lembek";position:absolute;right:-6px;top:-4px;background:#ff6b6b;color:#fff;font-weight:900;font-size:11px;padding:2px 7px;border-radius:10px;border:2px solid #2b2140}
+@media (prefers-reduced-motion: reduce){.pot .potIn i,.pot .steam b{animation:none}}
+
+/* v0.35: koran pagi ringkas */
+.newsMore{margin:6px 0 2px}
+.newsMore summary{cursor:pointer;font-weight:800;color:#7a4b16;padding:8px 12px;background:#f3e2b8;border-radius:12px;list-style:none;text-align:center}
+.newsMore summary::-webkit-details-marker{display:none}
+.newsMore[open] summary{margin-bottom:6px}

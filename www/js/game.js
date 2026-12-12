@@ -79,6 +79,15 @@ function loadGfx(dpr) {
 
 const NIGHT_SHUT_SPEED = 3;     // v0.23: waktu dipercepat saat warung tutup sementara
 
+/** v0.35: koran pagi ringkas — 3 berita terpenting (penting/buruk dulu), sisanya dilipat di "Selengkapnya". */
+function newsDigest(html, top = 3) {
+  const parts = html.split(/(?=<div class="newsItem)/).map(x => x.trim()).filter(x => x.startsWith('<div class="newsItem'));
+  const rank = (x) => /newsItem[^"]*\bhot\b/.test(x) ? 0 : /newsItem[^"]*\bbad\b/.test(x) ? 1 : /newsItem[^"]*\bgood\b/.test(x) ? 2 : 3;
+  const sorted = parts.map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(r => r[2]);
+  const head = sorted.slice(0, top), rest = sorted.slice(top);
+  return `<div class="newsGrid">${head.join('')}</div>` + (rest.length ? `<details class="newsMore"><summary>📰 Selengkapnya (${rest.length} berita lagi)</summary><div class="newsGrid">${rest.join('')}</div></details>` : '');
+}
+
 export class Game {
   constructor(canvas) {
     this.canvas = canvas;
@@ -740,7 +749,7 @@ export class Game {
   onLeaveAngry(c, fromQueue) {
     haptic('bad');
     if (c.type === 'kritikus') this.critic.onLeft(c);
-    this.econ.addReview(fromQueue ? 2 : 1);
+    this.econ.addReview(fromQueue ? 2.5 : 1);   // v0.35: pergi dari antrean lebih ringan (belum dilayani sama sekali)
     this.econ.stats.lost++;
     this.sfx.angry();
     this.ui.floatAt(c.char.group.position.clone().setY(2.2), fromQueue ? 'Kelamaan antre!' : 'Kabur! ★−', 'bad', this.camera, this.w, this.h);
@@ -1259,8 +1268,8 @@ export class Game {
       <div class="paper"><small>KORAN PAGI · Hari ke-${this.econ.day}</small>
         <h2>${n.kind === 'up' ? '📈 ' : n.kind === 'down' ? '📉 ' : '📰 '}${n.title}</h2>
         <p>${n.body}</p></div>
-      <div class="newsGrid">${UNLOCK_NEWS[this.econ.day] && this.econ.tutorialDone ? `<div class="newsItem good">${UNLOCK_NEWS[this.econ.day]}</div>` : ''}
-      ${this.seasons.newsLine()}${this.rival.newsLine()}${this.regulars.newsLine()}${challengeNewsHTML(this.econ)}${viralLine}${this.weekly.newsLine()}${priceLine}${criticLine}${nobarLine}${bonLines}${spoilLine}${this.staffTip()}</div>`;
+      ${newsDigest(`${UNLOCK_NEWS[this.econ.day] && this.econ.tutorialDone ? `<div class="newsItem good">${UNLOCK_NEWS[this.econ.day]}</div>` : ''}
+      ${this.seasons.newsLine()}${this.rival.newsLine()}${this.regulars.newsLine()}${challengeNewsHTML(this.econ)}${viralLine}${this.weekly.newsLine()}${priceLine}${criticLine}${nobarLine}${bonLines}${spoilLine}${this.staffTip()}`)}`;
     this.econ.save();
     this.renderNews();
   }

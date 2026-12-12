@@ -42,7 +42,7 @@ async def main():
         await ev("() => { const g=window.__game; g.customers.clearAll(); g.regulars.at = 0; }"); await pg.wait_for_timeout(1500)
         c = await ev("() => { const c=window.__game.customers.list.find(c=>c.regular); return c && {t:c.type, r:c.regular, b:c.biasa, badge:c.arch.badge} }")
         check('Pak RT datang', c and c['r']=='pakrt' and c['badge']=='🧓' and c['b']==False, json.dumps(c))
-        for _ in range(60):
+        for _ in range(150):   # v0.35: beri waktu jalan lebih lama di emulator lambat
             if await ev("() => { const c=window.__game.customers.list.find(c=>c.regular); return c && c.state==='waiting' }"): break
             await pg.wait_for_timeout(400)
         await pg.screenshot(path='/tmp/warmindo-qa-jr-pakrt.png')

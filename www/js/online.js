@@ -143,7 +143,7 @@ export class OnlineOrders {
 
   /** Tombol di zona jempol (dipanggil Game.ctxExtras). */
   ctxItems(out) {
-    if (this.ringing) out.push(['online', 0, `📱 Pesanan Online! Terima (${Math.ceil(this.ringing.ring)})`]);
+    if (this.ringing) out.push(['online', 0, `📱 Terima Online (${Math.ceil(this.ringing.ring)})`]);
     else if (this.active && this.g.selected !== this.active) out.push(['online', 1, `📦 Online ${this.active.name} · ${this.timeLabel()}`]);
   }
   timeLabel() { const s = Math.max(0, Math.ceil(this.active.patience)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }

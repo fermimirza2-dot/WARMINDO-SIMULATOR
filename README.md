@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.34.0
+# Warmindo Simulator 2.5D — v0.35.0
+
+> v0.35.0 (QC dagang warung): gas habis maks 2×/malam & bobot tetap (dulu 5–6×, ±Rp110rb), regulator 3 putaran; pelanggan hari 1–7 sabar +20% & penalti hari mulai hari ke-8; ulasan ≥3★ tak menurunkan rating, pergi dari antrean = 2,5★; QRIS 20%→12%; meja kotor dilap sendiri setelah 10 dtk; aduk minuman 1 tap; Racik/Kompor otomatis lanjut ke Minum; balon pesanan tidak menumpuk + bar sabar lebih tebal + kedip merah; tombol konteks (online/bersihkan) jadi chip; panel dapur ringkas di kanan bawah + panci beranimasi; koran pagi 3 berita + "Selengkapnya". Bot QC: `/home/claude/qcwarung` (lihat tests/README bila dipindah).
 
 > v0.34.0: Visual 10 minigame dirombak. Sprite HD dirender dari model 3D (Blender Workbench, `assets/mg/spr/*.webp`): Pak Mirza 5 pose senam & duduk mancing, kiper Bang Sueb, Bang Kumis (Pak Bejo bersarung tinju) 5 pose, skuter HD untuk cuci motor. Latar sibuk dilembutkan (`drawBgSoft`), ikon jadi stiker (`sticker`), telur/keranjang/mangga/layangan/sarung tinju/timbangan/noda digambar ulang, gawang 3D + penanda bidikan penalti, pohon mangga dilukis ulang. Hadiah: cuci 20rb→12rb, penalti 3rb→5rb/gol, layangan 5rb→8rb, ikan +55–75%, tunggu umpan 1,4–4→0,9–2,5 dtk. Tes: `tests/reg_minigame_visual.py`.
 

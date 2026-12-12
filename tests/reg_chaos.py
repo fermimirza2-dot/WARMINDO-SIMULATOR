@@ -34,7 +34,13 @@ async def main():
         await pg.wait_for_timeout(600)
         for i in range(2): await pg.click('#btnPutar'); await pg.wait_for_timeout(150)
         await pg.screenshot(path='/tmp/warmindo-qa-c3.png')
-        for i in range(4): await pg.click('#btnPutar'); await pg.wait_for_timeout(150)
+        # v0.35: jumlah putaran regulator dari config (dulu 6, kini 3)
+        turns = await pg.evaluate("async () => (await import('/www/js/config.js')).EVENTS.gasTurns")
+        for i in range(turns + 2):
+            if not await pg.evaluate("() => window.__game.kitchen.gasOut"): break
+            if await pg.is_visible('#btnPutar'): await pg.click('#btnPutar')
+            else: await pg.evaluate("() => window.__game.kitchen.open('kompor')")
+            await pg.wait_for_timeout(150)
         await pg.wait_for_timeout(400)
         print('gasOut', await pg.evaluate("() => window.__game.kitchen.gasOut"), await pg.is_visible('[data-lift="0"]'))
         await pg.click('[data-lift="0"]'); await pg.wait_for_timeout(1200)

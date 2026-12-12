@@ -84,6 +84,9 @@ export class CustomerManager {
 
   // ------------------------------------------------------------------
   update(dt, clock) {
+    // v0.35: meja kotor yang dibiarkan CUSTOMER.autoCleanAfter detik dilap sendiri (ibu kos/tetangga bantu) —
+    // pemain yang rajin ngelap tetap untung (tak ada penalti kenyamanan, kursi cepat terisi lagi)
+    for (const i of [...this.dirtyList]) { const d = this.seats[i]; if (!d || !d.dirty) continue; d.t = (d.t || 0) + dt; if (d.t >= CUSTOMER.autoCleanAfter) { this.cleanSeat(i); this.hooks.onAutoClean && this.hooks.onAutoClean(i); } }
     // ----- Kemunculan pelanggan baru -----
     this.closing = !clock.acceptingCustomers;
     if (!this.closing && !this.shut) {
@@ -228,7 +231,7 @@ export class CustomerManager {
         break;
 
       case 'toQueue':
-        if (!moving) { c.state = 'queued'; c.patience = c.maxPatience = CUSTOMER.queuePatience; c.char.setAnim('idle'); c.char.setEmote('wait'); }
+        if (!moving) { c.state = 'queued'; c.patience = c.maxPatience = CUSTOMER.queuePatience * (this.hooks.getDay() <= CUSTOMER.rookieDays ? CUSTOMER.rookiePatience : 1); c.char.setAnim('idle'); c.char.setEmote('wait'); }   // v0.35: bonus pemula juga di antrean
         break;
 
       case 'queued':
@@ -305,8 +308,9 @@ export class CustomerManager {
     c.state = 'waiting';
     c.order = this.forceOrder ? { ...this.forceOrder, toppings: [...this.forceOrder.toppings] } : orderFor(c.type, this.hooks.getDay());
     this.forceOrder = null;   // pesanan paksa hanya untuk pelanggan tutorial
-    const dayPenalty = Math.min(12, (this.hooks.getDay() - 1) * 1.5);
-    c.patience = c.maxPatience = (CUSTOMER.basePatience - dayPenalty) * c.arch.patience * this.hooks.getPatienceMult();
+    // v0.35: pemain baru (hari 1–7) dapat kesabaran +20%; penalti hari baru mulai hari ke-8
+    const day = this.hooks.getDay(), dayPenalty = Math.min(12, Math.max(0, day - 7) * 1.5), rookie = day <= CUSTOMER.rookieDays ? CUSTOMER.rookiePatience : 1;
+    c.patience = c.maxPatience = (CUSTOMER.basePatience - dayPenalty) * c.arch.patience * this.hooks.getPatienceMult() * rookie;
     c.char.setAnim('sit');
     c.char.setEmote('wait');
     this.hooks.onSeated(c);

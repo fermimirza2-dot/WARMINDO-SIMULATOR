@@ -199,7 +199,7 @@ export class UI {
         b.innerHTML = showOrder
           ? `${badge}<span class="bTable">Meja ${c.seat + 1}</span><span class="bIcons">${c.biasa ? '<img class="bImg" src="assets/ui/em_biasa.png" alt="Yang biasa">' : orderIcons(effectiveOrder(c)).map(i => `<span>${i}</span>`).join('')}</span><span class="pat"><i></i></span>`
           : `<span class="bIcons">⏳</span><span class="pat"><i></i></span>`;
-        b._bar = null;  // elemen bar baru setelah innerHTML diganti
+        b._bar = null; b._w = b._h = 0;  // elemen bar baru setelah innerHTML diganti (ukuran diukur ulang)
         b.classList.toggle('queue', !showOrder);
       }
       const k = Math.max(0, c.patience / c.maxPatience);
@@ -216,7 +216,18 @@ export class UI {
       const p = c.char.group.position;
       tmpV.set(p.x, p.y + (showOrder ? 2.05 : 2.6), p.z).project(camera);
       const x = Math.min(w - 34, Math.max(34, (tmpV.x + 1) / 2 * w)), y = (1 - tmpV.y) / 2 * h;
-      setStyle(b, 'transform', `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -100%)`);
+      (this._place || (this._place = [])).push({ b, x, y, w: b._w || (b._w = b.offsetWidth || 60), h: b._h || (b._h = b.offsetHeight || 60) });
+    }
+    // v0.35: balon tidak saling tumpuk — dorong ke samping (urut kiri→kanan), lalu naikkan bila masih bertabrakan
+    const P = this._place || []; this._place = [];
+    P.sort((a, b2) => a.x - b2.x);
+    for (let it = 0; it < 3; it++) for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], q = P[i], need = (a.w + q.w) / 2 + 6;
+      if (Math.abs(q.y - a.y) < Math.max(a.h, q.h) && q.x - a.x < need) { const push = (need - (q.x - a.x)) / 2; a.x -= push; q.x += push; }
+    }
+    for (const q of P) {
+      const x = Math.min(w - q.w / 2 - 4, Math.max(q.w / 2 + 4, q.x));
+      if (q.b._px !== Math.round(x) || q.b._py !== Math.round(q.y)) { q.b._px = Math.round(x); q.b._py = Math.round(q.y); setStyle(q.b, 'transform', `translate(${q.b._px}px, ${q.b._py}px) translate(-50%, -100%)`); }
     }
     // tombol Wi-Fi untuk anak skripsi / mabar
     const wifiAlive = this._wifiAlive || (this._wifiAlive = new Set()); wifiAlive.clear();
