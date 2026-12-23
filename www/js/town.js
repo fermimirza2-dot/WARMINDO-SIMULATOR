@@ -84,7 +84,7 @@ export function buildTown(scene) {
   block(o.x - 1.55, o.x + 1.55, o.z - 0.85, o.z - 0.3);
   const motors = [];
   [[-1.9, 2.2, 0.4], [-0.6, 2.4, 0.2], [0.9, 2.3, -0.3], [2.2, 2.1, 0.5]].forEach(([dx, dz, r], k) => {
-    const m = propModel('motor', { Moto: colorMat(['#0f9d58', '#212121', '#d32f2f', '#1565c0'][k]) });
+    const m = propModel('motor', { Moto: colorMat(['#7b3fb5', '#212121', '#d32f2f', '#1565c0'][k]) });
     m.position.set(o.x + dx, 0, o.z + dz); m.rotation.y = r; g.add(m); motors.push(m);
     block(o.x + dx - 0.7, o.x + dx + 0.7, o.z + dz - 0.3, o.z + dz + 0.3);
   });

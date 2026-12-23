@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.35.0
+# Warmindo Simulator 2.5D — v0.36.0
+
+> v0.36.0 (persiapan rilis): halaman **🙏 Kredit & Lisensi** (menu awal & Jeda; paket mobil CC-BY 4.0 oleh zairiq-123 wajib dicantumkan). Ojol hijau → **ungu fiktif** (`tokoh/ojol.glb`, potret, gambar toko). Mode grafis **Hemat**: `assets/lite/*` (`scripts/aset-lite.py`), 30 fps, dipilih otomatis di HP RAM ≤2 GB, dan mutu turun sendiri bila tetap berat (`gfxmode.js`; pilihan pemain dihormati). Tes: `tests/reg_hemat_kredit.py`.
 
 > v0.35.0 (QC dagang warung): gas habis maks 2×/malam & bobot tetap (dulu 5–6×, ±Rp110rb), regulator 3 putaran; pelanggan hari 1–7 sabar +20% & penalti hari mulai hari ke-8; ulasan ≥3★ tak menurunkan rating, pergi dari antrean = 2,5★; QRIS 20%→12%; meja kotor dilap sendiri setelah 10 dtk; aduk minuman 1 tap; Racik/Kompor otomatis lanjut ke Minum; balon pesanan tidak menumpuk + bar sabar lebih tebal + kedip merah; tombol konteks (online/bersihkan) jadi chip; panel dapur ringkas di kanan bawah + panci beranimasi; koran pagi 3 berita + "Selengkapnya". Bot QC: `/home/claude/qcwarung` (lihat tests/README bila dipindah).
 

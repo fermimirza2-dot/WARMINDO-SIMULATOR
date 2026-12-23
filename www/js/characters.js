@@ -48,8 +48,8 @@ export function lookFor(type) {
   switch (type) {
     case 'mahasiswa': // hoodie, kacamata, ransel
       return { ...base, shirt: pick(['#7b2d26', '#4a4a6a', '#2f4f4f', '#6b5b95']), hair: pick(['short', 'spiky', 'hijab', 'long']), glasses: true, backpack: true };
-    case 'ojol': // jaket hijau, helm hijau
-      return { ...base, shirt: '#0f9d58', pants: '#2d3436', hair: 'helmet', jacket: true, hd: Math.random() < 0.5 ? 'gojek' : undefined };   // v0.31: separuh ojol pakai model HD
+    case 'ojol': // jaket ungu, helm ungu (merek fiktif)
+      return { ...base, shirt: '#7b3fb5', pants: '#2d3436', hair: 'helmet', jacket: true, hd: Math.random() < 0.5 ? 'ojol' : undefined };   // v0.31: separuh ojol pakai model HD
     case 'vlogger': // outfit cerah + kamera/HP di tangan
       return { ...base, shirt: pick(['#ff4fa3', '#ffb300', '#00c2d1']), hair: pick(['cap', 'long', 'hijab']), camera: true };
     case 'misterius': // jubah bertudung, mata menyala
@@ -336,8 +336,8 @@ export class CharacterSprite2D {
       case 'beret': // baret merah marun miring
         g.fillStyle = '#7a1020'; g.beginPath(); g.ellipse(cx + 4, hy - hr + 4, hr + 4, 12, -0.15, 0, Math.PI * 2); g.fill(); g.stroke();
         g.beginPath(); g.arc(cx + 6, hy - hr - 6, 4, 0, 7); g.fill(); break;
-      case 'helmet': // helm hijau ojol + kaca helm
-        g.fillStyle = '#0f9d58'; g.beginPath(); g.arc(cx, hy - 2, hr + 5, Math.PI * 0.95, Math.PI * 2.05); g.closePath(); g.fill(); g.stroke();
+      case 'helmet': // helm ungu ojol + kaca helm
+        g.fillStyle = '#7b3fb5'; g.beginPath(); g.arc(cx, hy - 2, hr + 5, Math.PI * 0.95, Math.PI * 2.05); g.closePath(); g.fill(); g.stroke();
         g.fillStyle = 'rgba(40,60,80,.55)'; this.rr(cx - hr + 2, hy - 14, (hr - 2) * 2, 10, 4); break;
       case 'hood': // tudung ungu gelap menutupi kepala
         g.fillStyle = '#2d1b4e'; g.beginPath(); g.arc(cx, hy - 2, hr + 8, Math.PI * 0.85, Math.PI * 2.15); g.lineTo(cx + hr + 4, hy + 24); g.lineTo(cx - hr - 4, hy + 24); g.closePath(); g.fill(); g.stroke();

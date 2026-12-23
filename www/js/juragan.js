@@ -102,7 +102,7 @@ export const REGULARS = [
   },
   {
     id: 'jago', name: 'Bang Jago (Ojol)', badge: '🏍️', fromDay: 6, por: 'por_jago.png',
-    look: { skin: '#a8714a', shirt: '#0f9d58', pants: '#2d3436', hair: 'helmet', jacket: true, hd: 'gojek' },
+    look: { skin: '#a8714a', shirt: '#7b3fb5', pants: '#2d3436', hair: 'helmet', jacket: true, hd: 'ojol' },
     order: { noodle: 'kuah', toppings: ['telur', 'cabai'], drink: 'kopi' },
     perk: { tip: 0.06, text: 'Komunitas ojol royal: tip +6% permanen' },
     chapters: [

@@ -27,7 +27,7 @@ const HAIRS = ['hair_hero', 'hair_short', 'hair_spiky', 'hair_long', 'cap', 'pec
 const HAIR_NODE = { hero: 'hair_hero', short: 'hair_short', spiky: 'hair_spiky', long: 'hair_long', cap: 'cap', peci: 'peci', hijab: 'hijab', beret: 'beret', helmet: 'helmet', hood: 'hood' };
 const EXTRAS = ['glasses', 'glow_eyes', 'mustache', 'backpack', 'towel', 'apron', 'camera', 'phone', 'notebook', 'laptop', 'guitar', 'bandana'];
 const MOUTHS = ['mouth_happy', 'mouth_neutral', 'mouth_angry', 'brows_angry'];
-const ACC_COLORS = { cap: ['#e53935', '#1e88e5', '#212121', '#fdd835', '#8e24aa'], beret: ['#7b1f2a'], helmet: ['#0f9d58'], hijab: null, bandana: ['#c62828'] };
+const ACC_COLORS = { cap: ['#e53935', '#1e88e5', '#212121', '#fdd835', '#8e24aa'], beret: ['#7b1f2a'], helmet: ['#7b3fb5'], hijab: null, bandana: ['#c62828'] };
 const ANIMS = ['idle', 'walk', 'sit', 'eat', 'cook', 'angry', 'happy', 'play', 'wave', 'carry', 'ride', 'talk', 'look', 'run'];   // v0.20.2: +lari   // v0.17.1: +4 klip
 
 let TEMPLATE = null;   // Object3D siap klon

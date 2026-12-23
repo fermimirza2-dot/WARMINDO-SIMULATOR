@@ -86,7 +86,7 @@ export class ExploreMode {
     this.hero.freeFacing = true;
     this.hero.group.visible = false;
     game.scene.add(this.hero.group);
-    this.motor = propModel('motor', { Moto: colorMat('#0f9d58') });
+    this.motor = propModel('motor', { Moto: colorMat('#7b3fb5') });
     this.motor.rotation.y = -Math.PI / 2; this.motor.position.y = -0.24; this.motor.visible = false;
     this.hero.model.add(this.motor);
 
@@ -112,7 +112,7 @@ export class ExploreMode {
     this.parkir = npc({ ...townLook(), hd: 'bang_sueb_tukang_parkir' }, PARKIR.x, PARKIR.z, PARKIR.yaw, { role: 'parkir', wander: false });
     // tukang ojek
     const o = TOWN.ojek;
-    this.jago = npc({ ...lookFor('ojol'), hd: 'gojek' }, o.x + 0.4, o.z + 0.9, 0.3, { role: 'jago' });
+    this.jago = npc({ ...lookFor('ojol'), hd: 'ojol' }, o.x + 0.4, o.z + 0.9, 0.3, { role: 'jago' });
     this.gosip = npc(lookFor('ojol'), o.x - 1.1, o.z + 0.2, 0.6, { role: 'gosip' });
     npc(lookFor('ojol'), o.x + 1.6, o.z + 0.5, -0.4);
     // v0.27: bapak-bapak nongkrong di pos kamling (duduk di bale)

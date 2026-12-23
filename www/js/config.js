@@ -261,7 +261,7 @@ export const UNLOCK_NEWS = {
 
 // v0.16: kualitas grafis (dipilih di menu Jeda; disimpan di localStorage 'warmindo-gfx')
 export const GFX = {
-  rendah: { label: 'Rendah', pr: 1,    shadow: 1024, soft: false },
+  rendah: { label: 'Hemat', pr: 1,    shadow: 1024, soft: false, fps: 30 },   // v0.36: model ringan + 30 fps stabil (hemat baterai)
   sedang: { label: 'Sedang', pr: 1.5,  shadow: 1024, soft: true },
   tinggi: { label: 'Tinggi (HD)', pr: 2.25, shadow: 2048, soft: true },
 };

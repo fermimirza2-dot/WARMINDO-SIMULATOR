@@ -64,18 +64,13 @@ import { errLog, APP_VERSION } from './errlog.js';
 import { SNACKS, STOCK } from './config.js';
 import { Pricing, Regulars, Rival, Seasons, Skills, REGULAR } from './juragan.js';   // v0.24
 import { setFeatured } from './orders.js';
+import { savedGfx, markManual, autoGfxOn, LITE_AT_BOOT } from './gfxmode.js';
 import { Vendors } from './vendors.js';
 import { PaintedBackdrop } from './bg.js';   // v0.26: latar malam bergaya lukisan   // v0.25: pedagang kaki lima sekitar warung
 
 // Arah kamera isometrik (dari depan-kanan-atas) & titik fokus
 const CAM_DIR = new THREE.Vector3(0.62, 0.72, 1).normalize();
 const CAM_TARGET = new THREE.Vector3(0.4, 1.0, 0.7);
-
-/** v0.16: kualitas grafis tersimpan; default Tinggi untuk HP kuat, Sedang untuk lainnya. */
-function loadGfx(dpr) {
-  try { const k = localStorage.getItem('warmindo-gfx'); if (k && GFX[k]) return k; } catch (e) { /* abaikan */ }
-  return dpr >= 2 && (navigator.hardwareConcurrency || 4) >= 8 ? 'tinggi' : 'sedang';
-}
 
 const NIGHT_SHUT_SPEED = 3;     // v0.23: waktu dipercepat saat warung tutup sementara
 
@@ -99,8 +94,9 @@ export class Game {
     // Layar DPI tinggi (≥2) sudah tajam: MSAA dimatikan untuk menghemat GPU
     // v0.16: MSAA selalu aktif → tepi objek halus (tidak bergerigi); ketajaman diatur lewat kualitas grafis
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+    if (window.__qaPR) { const set = this.renderer.setPixelRatio.bind(this.renderer); this.renderer.setPixelRatio = () => set(window.__qaPR); }   // hanya uji otomatis (tests/_cepat)
     this.renderer.shadowMap.enabled = true;      // v0.13: hanya matahari siang yang memakai shadow map (malam: blob)
-    this.gfx = loadGfx(dpr);
+    this.gfx = savedGfx();
     this.applyGfx(this.gfx, true);
     this.perf = { acc: 0, n: 0, lastFrame: 0 };
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -349,7 +345,14 @@ export class Game {
     const avg = p.acc / p.n;
     p.acc = 0; p.n = 0;
     if (document.hidden || this.state === 'paused') return;
-    if (avg > PERF.slowFrameMs && this.pixelRatio > PERF.minPixelRatio) {
+    const slow = GFX[this.gfx].fps ? 1000 / GFX[this.gfx].fps + 8 : PERF.slowFrameMs;
+    // v0.36: resolusi sudah minimum tapi tetap berat 4× berturut-turut (±10–20 dtk) → turunkan satu tingkat mutu
+    this.slowRuns = avg > 34 && this.pixelRatio <= PERF.minPixelRatio + 0.01 && this.gfx !== 'rendah' ? (this.slowRuns || 0) + 1 : 0;
+    if (this.slowRuns >= 4 && autoGfxOn()) {
+      this.slowRuns = 0; this.applyGfx(this.gfx === 'tinggi' ? 'sedang' : 'rendah');
+      this.ui.toast(`🎨 Grafis diturunkan ke ${GFX[this.gfx].label} supaya lebih lancar`, 'good');
+    }
+    if (avg > slow && this.pixelRatio > PERF.minPixelRatio) {
       this.pixelRatio = Math.max(PERF.minPixelRatio, this.pixelRatio - 0.25);   // otomatis turun bila HP kewalahan
       this.renderer.setPixelRatio(this.pixelRatio);
       this.resize();
@@ -859,7 +862,7 @@ export class Game {
     const now = performance.now();
     // Batasi ~60 fps di layar 90/120 Hz. Semua gerakan memakai deltaTime,
     // jadi kecepatan game sama di layar mana pun.
-    if (now - this.perf.lastFrame < 1000 / PERF.maxFps - 2) return;
+    if (now - this.perf.lastFrame < 1000 / (GFX[this.gfx].fps || PERF.maxFps) - 2) return;
     this.trackPerf(now);
     // timeScale: alat bantu uji/debug (window.__game.timeScale = 3 mempercepat game)
     const dt = Math.min(0.05, (now - this.last) / 1000) * (this.timeScale || 1);
@@ -1106,6 +1109,7 @@ export class Game {
     { label: this.skills.st.pts ? `🎓 Skill (${this.skills.st.pts} poin!)` : '🎓 Skill Juragan', onClick: () => { this.sfx.unlock(); this.skills.open(() => this.showStartMenu()); } }];
     buttons.push({ label: '💾 Cadangan Progres', onClick: () => this.showBackup(() => this.showStartMenu()) });
     buttons.push({ label: '📜 Kebijakan Privasi', onClick: () => this.showPrivacy(() => this.showStartMenu()) });
+    buttons.push({ label: '🙏 Kredit & Lisensi', onClick: () => this.showCredits(() => this.showStartMenu()) });
     if (cont) buttons.push({ label: 'Mulai dari awal', onClick: () => this.confirmWipe() });
     this.ui.modal(`
       <div class="logo hdLogo"><img src="assets/ui/logo.png" alt="Warmindo Simulator" onerror="this.parentNode.classList.remove('hdLogo');this.remove()"><span>WARMINDO</span><small>Simulator 2.5D</small></div>
@@ -1412,8 +1416,9 @@ export class Game {
       { label: '📊 Statistik', onClick: () => this.showStats(() => { this.state = prev; this.pause(); }) },
       { label: `🏃 Lari otomatis: ${autoRunOn() ? 'Nyala' : 'Mati'}`, onClick: () => { setAutoRun(!autoRunOn()); this.ui.toast(autoRunOn() ? '🏃 Lari otomatis nyala — jalan terus sebentar untuk lari' : '🚶 Lari otomatis mati (PC: tahan Shift untuk lari)', 'good'); this.state = prev; this.pause(); } },
       { label: '💾 Cadangan Progres', onClick: () => this.showBackup(() => { this.state = prev; this.pause(); }) },
+      { label: '🙏 Kredit & Lisensi', onClick: () => this.showCredits(() => { this.state = prev; this.pause(); }) },
       { label: '🐞 Laporkan Masalah', onClick: () => this.showBugReport(() => { this.state = prev; this.pause(); }) },
-      { label: `🎨 Grafis: ${GFX[this.gfx].label}`, onClick: () => { const k = Object.keys(GFX); this.applyGfx(k[(k.indexOf(this.gfx) + 1) % k.length]); this.ui.toast(`🎨 Kualitas grafis: ${GFX[this.gfx].label}`, 'good'); this.state = prev; this.pause(); } },
+      { label: `🎨 Grafis: ${GFX[this.gfx].label}`, onClick: () => { const k = Object.keys(GFX); markManual(); this.applyGfx(k[(k.indexOf(this.gfx) + 1) % k.length]); this.ui.toast(`🎨 Kualitas grafis: ${GFX[this.gfx].label}${(this.gfx === 'rendah') !== LITE_AT_BOOT ? ' · berlaku penuh setelah game dibuka lagi' : ''}`, 'good'); this.state = prev; this.pause(); } },
       { label: 'Ke menu utama', onClick: () => { if (this.explore && this.explore.active) this.explore.end(); this.econ.save(); this.ui.closeModal(); this.kitchen.reset(); this.events.reset(); this.customers.clearAll(); this.showStartMenu(); } },
     ]);
   }
@@ -1552,6 +1557,27 @@ export class Game {
     let html = '<p>Memuat…</p>';
     try { const t = await (await fetch('privacy.html')).text(); const m = t.match(/<article[^>]*>([\s\S]*)<\/article>/); if (m) html = m[1]; } catch (e) { html = '<p>Kebijakan privasi tidak dapat dimuat.</p>'; }
     this.ui.modal(`<div class="privacy">${html}</div>`, [{ label: 'Tutup', cls: 'primary', onClick: () => { this.ui.closeModal(); back && back(); } }]);
+  }
+
+  /** v0.36: kredit pembuat & lisensi aset pihak ketiga (CC-BY WAJIB mencantumkan pembuat, tautan, lisensi, dan perubahan). */
+  showCredits(back) {
+    const a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+    this.ui.modal(`<div class="privacy credits"><h2>🙏 Kredit & Lisensi</h2>
+      <p><b>Warmindo Simulator</b> v${APP_VERSION}<br>Ide, arahan & produksi: Fermi Mirza</p>
+      <h3>🚗 Model mobil</h3>
+      <p>"24 urban cars" oleh ${a('https://sketchfab.com/zairiq-123', 'zairiq-123')} — ${a('https://sketchfab.com/3d-models/24-urban-cars-8f40c2af32694dff8fae5cf3528d0636', 'Sketchfab')}, lisensi ${a('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}.<br>Diubah: dipilih 19 model, diputar, diskalakan, dan materialnya disederhanakan.</p>
+      <h3>🎨 Gambar, tokoh & musik</h3>
+      <p>Sebagian gambar dan model 3D dibuat dengan bantuan AI (Google Gemini dan Tencent AI), lalu diolah di Blender. Musik dan efek suara dibuat khusus untuk game ini.</p>
+      <h3>🧩 Perangkat lunak & font</h3>
+      <p>Three.js (MIT) · Capacitor (MIT) · Capacitor Community AdMob (MIT) · Baloo 2 (SIL OFL 1.1)</p>
+      <details data-lic="three.js-LICENSE"><summary>Teks lisensi Three.js</summary><pre>Memuat…</pre></details>
+      <details data-lic="baloo-2-OFL"><summary>Teks lisensi Baloo 2</summary><pre>Memuat…</pre></details>
+      <p class="hint2">Semua tokoh, warung, dan layanan ojek di game ini fiktif.</p></div>`,
+    [{ label: 'Kembali', cls: 'primary', onClick: () => { this.ui.closeModal(); back && back(); } }]);
+    document.querySelectorAll('.credits details[data-lic]').forEach(d => d.addEventListener('toggle', async () => {
+      const pre = d.querySelector('pre'); if (!d.open || d.dataset.ok) return;
+      try { const r = await fetch(`licenses/${d.dataset.lic}.txt`); if (!r.ok) throw 0; pre.textContent = await r.text(); d.dataset.ok = 1; } catch (e) { pre.textContent = 'Teks lisensi tidak dapat dimuat.'; }
+    }));
   }
 
   /** v0.17.1: laporan masalah — salin log galat lokal untuk dikirim ke pengembang. */

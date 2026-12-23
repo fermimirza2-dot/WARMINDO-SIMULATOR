@@ -1006,3 +1006,9 @@ button .ic img.ic{width:2em;height:2em;display:block;margin:0 auto}
 .newsMore summary{cursor:pointer;font-weight:800;color:#7a4b16;padding:8px 12px;background:#f3e2b8;border-radius:12px;list-style:none;text-align:center}
 .newsMore summary::-webkit-details-marker{display:none}
 .newsMore[open] summary{margin-bottom:6px}
+
+/* v0.36: halaman kredit */
+.credits a{color:#b3441e;font-weight:700}
+.credits h3{margin:12px 0 2px}
+.credits details{margin:6px 0}.credits summary{cursor:pointer;font-weight:700}
+.credits pre{white-space:pre-wrap;font-size:11px;max-height:180px;overflow:auto;background:rgba(0,0,0,.06);padding:8px;border-radius:8px;text-align:left}

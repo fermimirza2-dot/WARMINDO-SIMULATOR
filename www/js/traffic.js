@@ -31,7 +31,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 const TYPES = {
-  motor:   { model: 'motor', track: 'curb', speed: [5.4, 7.4], two: true, colorKey: 'Moto', colors: ['#0f9d58', '#212121', '#d32f2f', '#1565c0', '#f5f5f5', '#7b1fa2', '#ef6c00'], rider: [0, 0.24, 0], honk: 'motor' },
+  motor:   { model: 'motor', track: 'curb', speed: [5.4, 7.4], two: true, colorKey: 'Moto', colors: ['#2e8b7a', '#212121', '#d32f2f', '#1565c0', '#f5f5f5', '#7b1fa2', '#ef6c00'], rider: [0, 0.24, 0], honk: 'motor' },
   mobil:   { model: 'mobil', track: 'car', speed: [4.6, 6.0], colorKey: 'CarBody', colors: ['#e53935', '#1565c0', '#f5f5f5', '#424242', '#9e9e9e', '#2e7d32', '#fdd835', '#6d4c41'], honk: 'mobil' },
   angkot:  { model: 'angkot', track: 'car', speed: [4.0, 5.0], colorKey: 'CarBody', colors: ['#1e88e5', '#43a047', '#e53935', '#fb8c00', '#00897b', '#c0ca33'], honk: 'mobil', ngetem: true },
   pickup:  { model: 'pickup', track: 'car', speed: [4.2, 5.2], colorKey: 'CarBody', colors: ['#1565c0', '#eceff1', '#212121', '#c62828'], honk: 'mobil' },
