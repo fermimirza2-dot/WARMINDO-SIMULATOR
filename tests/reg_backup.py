@@ -9,7 +9,7 @@ async def main():
         pg = await ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         ev=lambda js: pg.evaluate(js)
         await pg.goto('http://localhost:8765/www/index.html'); await pg.wait_for_selector('#modal.show .mBtn', timeout=25000); await pg.wait_for_timeout(2500)
-        await ev("() => [...document.querySelectorAll('#modal.show .mBtn')].find(b=>b.textContent.includes('Cadangan')).click()"); await pg.wait_for_timeout(600)
+        await ev("() => [...document.querySelectorAll('#modal.show .mBtn')].find(b=>b.textContent.includes('Pengaturan')).click()"); await pg.wait_for_timeout(300); await ev("() => document.querySelector('[data-go=cadangan]').click()"); await pg.wait_for_timeout(600)
         await pg.screenshot(path='/tmp/warmindo-qa-bk1.png')
         code = await ev("() => document.getElementById('bkCode').value")
         print('code len', len(code), code[:30])

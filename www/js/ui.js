@@ -350,6 +350,7 @@ export class UI {
 
   // ---------------- Modal (menu awal, jeda, ringkasan harian) ----------------
   modal(html, buttons, row = false) {
+    this.el.modalCard.className = '';   // v0.37: layar lebar menandai dirinya sendiri setelah ini
     this.el.modalCard.innerHTML = html + `<div class="mBtns ${row ? 'two' : ''}">${buttons.map((b, i) => `<button type="button" class="mBtn ${b.cls || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>`;
     this.el.modalCard.querySelectorAll('.mBtn').forEach(btn => {
       btn.addEventListener('click', () => buttons[+btn.dataset.i].onClick());

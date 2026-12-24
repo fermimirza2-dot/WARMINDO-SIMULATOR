@@ -16,7 +16,7 @@ async def main():
         check('mode Hemat memuat 11 aset lite, tanpa versi penuh', len(set(lite))==11 and not penuh, f'{len(set(lite))} / {len(penuh)}')
         t = await pg.evaluate("()=>{const w=window.__game.world;let t=0;w.cartHD.traverse(o=>{if(o.isMesh)t+=o.geometry.index.count/3});return t}")
         check('gerobak lite ≤ 12 rb segitiga', 0 < t <= 12000, str(t))
-        await pg.evaluate("()=>[...document.querySelectorAll('#modal.show .mBtn')].find(b=>b.textContent.includes('Kredit')).click()"); await pg.wait_for_timeout(500)
+        await pg.evaluate("() => [...document.querySelectorAll('#modal.show .mBtn')].find(b=>b.textContent.includes('Pengaturan')).click()"); await pg.wait_for_timeout(300); await pg.evaluate("()=>document.querySelector('[data-go=kredit]').click()"); await pg.wait_for_timeout(500)
         tx = await pg.evaluate("()=>document.querySelector('.credits').innerText + [...document.querySelectorAll('.credits a')].map(a=>a.href).join(' ')")
         check('kredit CC-BY lengkap (judul, pembuat, sumber, lisensi, perubahan)', all(k in tx for k in ['24 urban cars','zairiq-123','sketchfab.com/3d-models/24-urban-cars','creativecommons.org/licenses/by/4.0','Diubah']))
         await pg.evaluate("()=>document.querySelector('.credits details').open=true"); await pg.wait_for_timeout(600)

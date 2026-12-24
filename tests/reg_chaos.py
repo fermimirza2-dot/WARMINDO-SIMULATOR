@@ -15,6 +15,7 @@ async def main():
         if await pg.is_visible('.paper'): await pg.click('.mBtn.primary')
         await pg.wait_for_timeout(300); await pg.evaluate('() => { const g=window.__game; if (g.tutorial.active) g.tutorial.finish(true); }')
         await pg.evaluate('() => { window.__game.timeScale = 2 }')
+        await pg.evaluate("async () => { (await import('/www/js/config.js')).EVENTS.qrisChance = 0 }")   # QRIS diuji sendiri di bawah; yang acak menutupi layar
         await pg.evaluate("""() => { const g=window.__game; g.clock.hour=24.2; g.customers.spawnTimer=999;
           ['mahasiswa','ojol','vlogger','misterius'].forEach(t=>g.customers.trySpawn(t)); g.events.triggerPengamen(); }""")
         await pg.wait_for_timeout(12000)

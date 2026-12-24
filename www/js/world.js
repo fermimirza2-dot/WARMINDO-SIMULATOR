@@ -228,7 +228,14 @@ export function buildWorld(scene) {
     if (refs.gasTank) refs.gasTank.visible = !use;
     refs.cartHDActive = use;
   };
-  if (!window.__noHD) onGerobakHD((m) => { cartHD.add(m.clone()); refs.setCartHD(refs.cartHDWanted); });
+  // v0.37: warnai ulang gerobak HD (tema Batik). Material digandakan sekali supaya model asli tidak ikut berubah.
+  let tint = null, own = false;
+  refs.tintCartHD = (c) => {
+    tint = c; if (!cartHD.children.length || (!c && !own)) return;
+    cartHD.traverse(o => { if (!o.isMesh) return; if (!own) { o.material = o.material.clone(); o.userData.base = o.material.color.clone(); } o.material.color.copy(o.userData.base); if (tint) o.material.color.multiply(new THREE.Color(tint)); });
+    own = true;
+  };
+  if (!window.__noHD) onGerobakHD((m) => { cartHD.add(m.clone()); refs.setCartHD(refs.cartHDWanted); refs.tintCartHD(tint); });
   if (!P) {
   // renceng kopi/minuman saset tergantung
   const sachetColors = ['#5d4037', '#ffb300', '#6d4c41', '#e53935', '#3949ab', '#8d6e63'];

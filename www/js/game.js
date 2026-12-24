@@ -17,7 +17,7 @@ import { SoundFX } from './audio.js';
 import { evaluate, orderPrice, trayIsEmpty } from './orders.js';
 import { shadowTexture } from './textures.js';
 import { LAYOUT, EVENTS, SHOP, FACILITY, ECONOMY, STAFF, CLEAN, CAT, WIFI, TOPPINGS, NOODLES, DRINKS, PERF, GFX, UNLOCK_NEWS } from './config.js';
-import { haptic, hapticsEnabled, setHaptics } from './haptics.js';
+import { haptic } from './haptics.js';
 import { NobarSystem } from './nobar.js';
 import { RECIPES, matchNoodleRecipe, recipeAvailable, market, SACHETS } from './recipes.js';
 import { ACHIEVEMENTS, checkAchievements } from './achievements.js';
@@ -32,13 +32,16 @@ import { makeReceipt, receiptHTML, flawText } from './qris.js';
 import { Tutorial } from './tutorial.js';
 import { QuestSystem } from './quests.js';
 import { branchInfo, nextBranch, prestigeProgress, canExpand, expand, applyBranchTheme, MAX_BRANCH, daysLeftAtBranch, needFor } from './branches.js';
-import { showRewardedAd, setAdHooks } from './ads.js';
+import { showRewardedAd, setAdHooks, adLeft } from './ads.js';
+import { startMenu, pauseMenu, goalsScreen, shopHTML } from './menus.js';   // v0.37
+import { Tur } from './tur.js';
+import { Jalur } from './jalur.js';
+import { goalCard, nextGoal } from './goals.js';
 import { ADS, PRESTIGE, BRANCHES, omzetFor, BRANCH_MIX, ARCHETYPES } from './config.js';
 import { WeeklyEvent } from './weekly.js';
-import { autoRunOn, setAutoRun } from './explore.js';
 import { track, summaryText } from './analytics.js';
 import { makeBackupCode, readBackupCode, restoreBackup } from './backup.js';
-import { endingReady, endingBarHTML, showEnding, challengeNewsHTML, evaluateChallenge } from './ending.js';
+import { endingReady, showEnding, challengeNewsHTML, evaluateChallenge } from './ending.js';
 const BRANCH_NEWS = {
   1: '🎓 Pelanggan di sini kebanyakan <b>mahasiswa & anak skripsi</b>. Upgrade <b>Gerobak Kaca</b> & <b>Freezer</b> terbuka di Toko.',
   2: '🚆 Pelanggan baru: <b>Penumpang Kereta Terakhir</b> — buru-buru tapi royal tip. Upgrade <b>Kios Modern</b> terbuka.',
@@ -64,7 +67,7 @@ import { errLog, APP_VERSION } from './errlog.js';
 import { SNACKS, STOCK } from './config.js';
 import { Pricing, Regulars, Rival, Seasons, Skills, REGULAR } from './juragan.js';   // v0.24
 import { setFeatured } from './orders.js';
-import { savedGfx, markManual, autoGfxOn, LITE_AT_BOOT } from './gfxmode.js';
+import { savedGfx, autoGfxOn } from './gfxmode.js';
 import { Vendors } from './vendors.js';
 import { PaintedBackdrop } from './bg.js';   // v0.26: latar malam bergaya lukisan   // v0.25: pedagang kaki lima sekitar warung
 
@@ -149,7 +152,7 @@ export class Game {
       getWeightMult: (id, base) => {
         const mix = BRANCH_MIX[this.econ.branch] || {};
         if (base) return mix[id] ? 1 : 0;
-        return (mix[id] && ARCHETYPES[id] && ARCHETYPES[id].weight ? mix[id] : 1) * this.weekly.weight(id);
+        return (mix[id] && ARCHETYPES[id] && ARCHETYPES[id].weight ? mix[id] : 1) * this.weekly.weight(id) * ((this.tur.mods.mix || {})[id] || 1);
       },
       getPatienceMult: () => (this.econ.owns('kipas2') ? FACILITY.kipas2Patience : this.econ.owns('kipas') ? FACILITY.kipasPatience : 1) * (1 + this.bonus.patience) *
         (this.pricing ? this.pricing.patienceMult * this.skills.patienceMult : 1),
@@ -184,6 +187,8 @@ export class Game {
     this.quests = new QuestSystem(this.econ);
     this.quests.onChange = () => this.ui.renderQuests(this.quests);
     // ----- Tahap 8: absen, gacha, kritikus, tema -----
+    this.tur = new Tur(this); this.jalur = new Jalur(this);   // v0.37
+    this.quests.tap = (ev, d) => { this.tur.onEvent(ev, d); this.jalur.onEvent(ev, d); };
     this.login = new LoginCalendar(this);
     this.gacha = new Gacha(this);
     this.critic = new CriticSystem(this);
@@ -197,13 +202,14 @@ export class Game {
     this.quests.onDone = (q) => { this.sfx.good(); haptic('press'); this.ui.toast(`🎯 Misi selesai: ${q.text}. Klaim hadiahnya!`, 'good'); };
     this.ui.onClaim = (i) => {
       const r = this.quests.claim(i);
-      if (r) { this.sfx.cash(); haptic('money'); this.econ.bump('quests'); this.ui.shout(`+${rp(r)}`); this.checkAch(); }
+      if (r) { this.sfx.cash(); haptic('money'); this.econ.bump('quests'); this.jalur.onEvent('quest'); this.ui.shout(`+${rp(r)}`); this.checkAch(); }
     };
     this.kitchen.onLift = (q) => { if (q === 'pas') this.quests.track('aldente'); };
     // selama iklan: jeda game & bisukan audio
     setAdHooks({
       onStart: () => { this.adResume = this.state; if (this.playing) this.state = 'ad'; this.sfx.suspend(); },
       onEnd: () => { if (this.state === 'ad') { this.state = this.adResume; this.last = performance.now(); } this.sfx.resume(); },
+      onFail: () => this.ui.toast('📺 Iklan belum tersedia. Coba lagi nanti ya', 'warn'),
     });
     this.nobar = new NobarSystem(this);
     this.weekly = new WeeklyEvent(this);   // v0.19
@@ -669,7 +675,7 @@ export class Game {
   // ----- Resep rahasia -----
   checkRecipe(tray) {
     const r = matchNoodleRecipe(tray) || (tray.drink ? RECIPES.find(x => x.drink && x.drink === tray.drink) : null);   // v0.24: semua resep minuman
-    if (r && !this.econ.recipes.has(r.id)) this.discoverRecipe(r);
+    if (r && !r.city && !this.econ.recipes.has(r.id)) this.discoverRecipe(r);
   }
 
   discoverRecipe(r) {
@@ -702,7 +708,7 @@ export class Game {
     const x = this._ctxX || (this._ctxX = []);
     x.length = 0;
     if (this.state === 'playing') this.online.ctxItems(x);
-    if (this.state === 'playing' && !this.tutorial.active && this.econ.money < ADS.emergencyBelow && this.econ.stats.emergency < ADS.emergencyPerDay) {
+    if (this.state === 'playing' && !this.tutorial.active && this.econ.money < ADS.emergencyBelow && this.econ.stats.emergency < ADS.emergencyPerDay && adLeft('darurat')) {
       x.push(['ad', 0, `📺 Modal Darurat +${rp(ADS.emergencyCash)}`]);
     }
     return x;
@@ -717,7 +723,7 @@ export class Game {
       this.sfx.cash(); haptic('money');
       this.ui.shout(`+${rp(ADS.emergencyCash)}`);
       this.ui.toast('Suntikan modal masuk! Belanja bahan lagi 💪', 'good');
-    }, { reason: `Suntikan Modal Darurat +${rp(ADS.emergencyCash)}` });
+    }, { reason: `Suntikan Modal Darurat +${rp(ADS.emergencyCash)}`, place: 'darurat' });
   }
 
   ctxAction(kind, arg) {
@@ -1012,6 +1018,7 @@ export class Game {
         if (this.kitchen.isBoiling && !this.kitchen.gasOut) this.sfx.startBoil();
       }
     });
+    let tab = 'saran';
     const render = () => {
       const e = this.econ;
       const card = (it) => {
@@ -1021,39 +1028,29 @@ export class Game {
           : st === 'locked' ? `<span class="lock">Butuh ${SHOP.find(x => x.id === it.requires)?.name || 'upgrade'}</span>`
           : st === 'branch' ? `<span class="lock">🔒 Buka cabang ${BRANCHES[it.minBranch].icon} dulu</span>`
           : `<button type="button" class="buyBtn" data-buy="${it.id}" ${st === 'poor' ? 'disabled' : ''}>${rp(it.price)}</button>`;
-        return `<div class="shopItem ${st}"><span class="sIc">${it.img ? `<img src="${it.img}" alt="">` : it.icon}</span><div class="sTxt"><b>${it.name}</b><small>${it.desc}</small></div>${btn}</div>`;
+        const save = st === 'poor' ? `<span class="meter"><i style="width:${Math.max(0, e.money / it.price * 100).toFixed(0)}%"></i></span>` : '';
+        return `<div class="shopItem ${st}"><span class="sIc">${it.img ? `<img src="${it.img}" alt="">` : it.icon}</span><div class="sTxt"><b>${it.name}</b><small>${it.desc}</small>${save}</div>${btn}</div>`;
       };
-      const group = (title, kind) => `<h4>${title}</h4>` + SHOP.filter(it => it.kind === kind).map(card).join('');
       const nameBox = e.owns('spanduk') ? `
         <div class="nameBox"><label for="warungName">Nama warung di spanduk</label>
           <div class="nameRow"><input id="warungName" maxlength="18" value="${e.warungName.replace(/"/g, '')}" autocomplete="off" spellcheck="false">
           <button type="button" class="buyBtn" id="saveName">Pasang</button></div></div>` : '';
-      this.ui.modal(`
-        <h2>🛒 Toko Upgrade</h2>
-        <p class="lead">Saldo <b>${rp(e.money)}</b></p>
-        ${nameBox}
-        ${this.expansionHTML()}
-        <div class="shop">
-          ${this.skinsHTML()}
-          ${group('⭐ Naik Kelas', 'level')}
-          ${group('Kompor', 'burner')}
-          ${group('Menu baru', 'menu')}
-          ${group('Camilan (alat masak)', 'snack')}
-          ${group('Fasilitas warung', 'facility')}
-          ${group('Karyawan', 'staff')}
-        </div>`, [{ label: 'Tutup toko', cls: 'primary', onClick: close }]);
+      this.ui.modal(shopHTML(this, tab, card, nameBox), [{ label: 'Tutup toko', cls: 'primary', back: true, onClick: close }]);
       const mc = this.ui.el.modalCard;
+      mc.className = 'wideCard';
+      mc.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); mc.scrollTop = 0; }));
+      const gc = mc.querySelector('[data-goal]'); if (gc) gc.addEventListener('click', () => { const x = nextGoal(this); if (!x.shop) goalsScreen(this, () => render(), x.tab || 'utama'); });
       mc.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => {
         const it = SHOP.find(x => x.id === b.dataset.buy);
         if (!this.econ.buy(it)) return;
         // bonus: bahan pertama untuk menu/alat baru (1 pak gratis)
         for (const [sid, st] of Object.entries(STOCK.items)) if (st.needs === it.id) this.econ.stock[sid] = (this.econ.stock[sid] || 0) + st.pack;
         this.econ.save();
-        this.sfx.cash();
+        this.sfx.cash(); track('shop_buy', { id: it.id, day: this.econ.day });
         this.applyUpgrades();
         this.ui.toast(`${it.icon} ${it.name} terpasang!`, 'good');
         render();
-        if (it.id === 'spanduk') setTimeout(() => { const inp = mc.querySelector('#warungName'); inp && inp.select(); }, 50);
+        if (it.id === 'spanduk') { tab = 'tema'; render(); } if (it.id === 'spanduk') setTimeout(() => { const inp = mc.querySelector('#warungName'); inp && inp.select(); }, 50);
       }));
       const ex = mc.querySelector('#btnExpand');
       if (ex) ex.addEventListener('click', () => this.confirmExpand(() => render()));
@@ -1070,9 +1067,10 @@ export class Game {
         this.ui.toast(`🎨 Tema ${sk.name} dibeli & dipasang!`, 'good'); render();
       }));
       mc.querySelectorAll('[data-fire]').forEach(b => b.addEventListener('click', () => {
+        const who = SHOP.find(x => x.id === b.dataset.fire);
         this.econ.fire(b.dataset.fire);
         this.applyUpgrades();
-        this.ui.toast('Abang Asisten diberhentikan', 'warn');
+        this.ui.toast(`${who ? who.name : 'Pegawai'} diberhentikan`, 'warn');
         render();
       }));
       const save = mc.querySelector('#saveName');
@@ -1098,33 +1096,7 @@ export class Game {
       return this.login.show(() => { this.refreshBonuses(); this.showStartMenu(); });
     }
     this.state = 'menu';
-    const e = this.econ;
-    const cont = e.loaded || e.day > 1;
-    const buttons = [{
-      label: cont ? `Lanjut Hari ke-${e.day}` : '🌅 Mulai Main', cls: 'primary',
-      onClick: () => { this.sfx.unlock(); this.ui.closeModal(); this.nextDay(); },
-    }, { label: '🛒 Toko Upgrade', onClick: () => { this.sfx.unlock(); this.openShop(() => this.showStartMenu()); } },
-    { label: '🎁 Koleksi & Gacha', onClick: () => { this.sfx.unlock(); this.gacha.open(() => this.showStartMenu()); } },
-    { label: '📖 Buku Resep & Gelar', onClick: () => { this.sfx.unlock(); this.openBook(); } },
-    { label: this.skills.st.pts ? `🎓 Skill (${this.skills.st.pts} poin!)` : '🎓 Skill Juragan', onClick: () => { this.sfx.unlock(); this.skills.open(() => this.showStartMenu()); } }];
-    buttons.push({ label: '💾 Cadangan Progres', onClick: () => this.showBackup(() => this.showStartMenu()) });
-    buttons.push({ label: '📜 Kebijakan Privasi', onClick: () => this.showPrivacy(() => this.showStartMenu()) });
-    buttons.push({ label: '🙏 Kredit & Lisensi', onClick: () => this.showCredits(() => this.showStartMenu()) });
-    if (cont) buttons.push({ label: 'Mulai dari awal', onClick: () => this.confirmWipe() });
-    this.ui.modal(`
-      <div class="logo hdLogo"><img src="assets/ui/logo.png" alt="Warmindo Simulator" onerror="this.parentNode.classList.remove('hdLogo');this.remove()"><span>WARMINDO</span><small>Simulator 2.5D</small></div>
-      <p class="lead">Jaga warmindo dari 18.00–03.00. Masak cepat, layani tepat, kumpulkan rupiah!</p>
-      <details class="howFold"><summary>❓ Cara main</summary><ol class="how">
-        <li>Tap <b>balon pesanan</b> pelanggan untuk memilih.</li>
-        <li><b>Kompor</b>: angkat mie saat jarum di zona hijau. <b>Racik</b>: tambah topping.</li>
-        <li><b>Minum</b>: seduh saset, lalu tap <b>Sajikan</b>.</li>
-        <li>Waspada chaos: gas habis, pengamen, QRIS palsu, hujan deras. Bikin 📷 vlogger puas biar <b>VIRAL</b>!</li>
-        <li>Tap 🧽 untuk bersihkan meja kotor. Elus 🐱 si Oren biar hoki!</li>
-        <li>📖 Temukan resep rahasia, kumpulkan gelar, lalu 📷 pamerkan warungmu.</li>
-        <li>👩‍🍳 Rekrut pegawai di Toko: Asisten (minum & meja), Koki (masak otomatis), Pelayan (antar ke meja).</li>
-        <li>🛒 Belanja stok di grosir tiap pagi, terima 📱 pesanan online, jual 🍞 camilan, dan hadapi mati lampu, razia, & pelanggan ngutang.</li>
-      </ol></details>
-      <p class="saved">${cont ? `💾 Progres tersimpan: <b>${e.warungName}</b> · ` : ''}Saldo ${rp(e.money)} · ★ ${e.rating.toFixed(1)} · ${e.owned.size} upgrade · 🎟️ ${e.tokens} token</p>`, buttons);
+    startMenu(this);
   }
 
   /** Hitung ulang bonus pasif koleksi (hanya saat koleksi berubah, bukan tiap frame). */
@@ -1134,6 +1106,10 @@ export class Game {
     if (this.regulars) {
       const p = this.regulars.perks();
       this.bonus = { ...this.bonus, spawn: (this.bonus.spawn || 0) + p.spawn, patience: (this.bonus.patience || 0) + p.patience, tip: (this.bonus.tip || 0) + p.tip };
+    }
+    if (this.tur) {   // v0.37: sifat kota Tur Nusantara
+      const m = this.tur.mods, b = this.bonus; this.tur.apply();
+      this.bonus = { ...b, spawn: (b.spawn || 0) + (m.spawn || 0), patience: (b.patience || 0) + (m.patience || 0), tip: (b.tip || 0) + (m.tip || 0) };
     }
     this.econ.costMult = (1 - this.bonus.cost) * (this.skills ? this.skills.costMult : 1);
     this.kitchen.greenBonus = this.bonus.green;
@@ -1146,9 +1122,10 @@ export class Game {
   /** Bagian "Tema Warung" di Toko. */
   skinsHTML() {
     const e = this.econ;
-    return `<h4>🎨 Tema Warung</h4>` + Object.values(SKINS).map(sk => {
+    return Object.values(SKINS).map(sk => {
       const owned = e.skinsOwned.has(sk.id), active = e.skin === sk.id;
       const btn = active ? '<span class="own">✓ Dipakai</span>'
+        : !owned && sk.reward ? `<span class="lock">🏅 ${sk.reward}</span>`
         : owned ? `<button type="button" class="buyBtn" data-skin="${sk.id}">Pakai</button>`
         : `<button type="button" class="buyBtn" data-skinbuy="${sk.id}" ${e.money < sk.price ? 'disabled' : ''}>${rp(sk.price)}</button>`;
       return `<div class="shopItem skin ${active ? 'owned' : ''}"><span class="sw">${sk.swatch.map(c => `<i style="background:${c}"></i>`).join('')}</span>
@@ -1404,23 +1381,8 @@ export class Game {
       this.ui.closeModal(); this.state = prev; this.last = performance.now();
       if (this.kitchen.isBoiling && !this.kitchen.gasOut) this.sfx.startBoil();
     };
-    this.ui.modal(`<h2>Istirahat dulu</h2><p class="lead">Hari ke-${this.econ.day} · ${this.clock.label} WIB</p>`, [
-      { label: prev === 'explore' ? 'Lanjut jalan-jalan' : 'Lanjut jualan', cls: 'primary', onClick: resume },
-      { label: '🛒 Toko Upgrade', onClick: () => { this.state = prev; this.openShop(); } },
-      { label: '🎁 Koleksi & Gacha', onClick: () => { this.state = prev; this.gacha.open(); } },
-      { label: this.skills.st.pts ? `🎓 Skill (${this.skills.st.pts} poin!)` : '🎓 Skill Juragan', onClick: () => this.skills.open(() => { this.state = prev; this.pause(); }) },
-      ...(prev === 'playing' ? [{ label: `🏷️ Harga: ${this.pricing.cur.name}`, onClick: () => this.pricing.open(() => { this.state = prev; this.pause(); }) }] : []),
-      { label: this.sfx.musicOn ? '🎵 Musik: nyala' : '🎵 Musik: mati', onClick: () => { this.sfx.setMusic(!this.sfx.musicOn); this.state = prev; this.pause(); } },
-      { label: this.sfx.enabled ? '🔊 Suara: nyala' : '🔇 Suara: mati', onClick: () => { this.sfx.setEnabled(!this.sfx.enabled); this.state = prev; this.pause(); } },
-      { label: hapticsEnabled() ? '📳 Getar: nyala' : '📴 Getar: mati', onClick: () => { setHaptics(!hapticsEnabled()); haptic('press'); this.state = prev; this.pause(); } },
-      { label: '📊 Statistik', onClick: () => this.showStats(() => { this.state = prev; this.pause(); }) },
-      { label: `🏃 Lari otomatis: ${autoRunOn() ? 'Nyala' : 'Mati'}`, onClick: () => { setAutoRun(!autoRunOn()); this.ui.toast(autoRunOn() ? '🏃 Lari otomatis nyala — jalan terus sebentar untuk lari' : '🚶 Lari otomatis mati (PC: tahan Shift untuk lari)', 'good'); this.state = prev; this.pause(); } },
-      { label: '💾 Cadangan Progres', onClick: () => this.showBackup(() => { this.state = prev; this.pause(); }) },
-      { label: '🙏 Kredit & Lisensi', onClick: () => this.showCredits(() => { this.state = prev; this.pause(); }) },
-      { label: '🐞 Laporkan Masalah', onClick: () => this.showBugReport(() => { this.state = prev; this.pause(); }) },
-      { label: `🎨 Grafis: ${GFX[this.gfx].label}`, onClick: () => { const k = Object.keys(GFX); markManual(); this.applyGfx(k[(k.indexOf(this.gfx) + 1) % k.length]); this.ui.toast(`🎨 Kualitas grafis: ${GFX[this.gfx].label}${(this.gfx === 'rendah') !== LITE_AT_BOOT ? ' · berlaku penuh setelah game dibuka lagi' : ''}`, 'good'); this.state = prev; this.pause(); } },
-      { label: 'Ke menu utama', onClick: () => { if (this.explore && this.explore.active) this.explore.end(); this.econ.save(); this.ui.closeModal(); this.kitchen.reset(); this.events.reset(); this.customers.clearAll(); this.showStartMenu(); } },
-    ]);
+    this.jedaSiang = prev === 'explore';
+    pauseMenu(this, prev, resume);
   }
 
   /** Jam 03.00: Laporan Keuangan Harian + simpan otomatis + tombol iklan "Gandakan 2x". */
@@ -1440,6 +1402,7 @@ export class Game {
     e.life.bestNet = Math.max(e.life.bestNet || 0, net);
     const rivalHTML = this.rival.endNight();   // v0.24: sebelum closeDay (hari belum bertambah) & sebelum cek gelar
     this.checkAch();
+    this.jalur.onEvent('night');          // v0.37
     e.closeDay();                         // hari +1 lalu disimpan ke localStorage
     const saved = (() => { try { return !!localStorage.getItem(ECONOMY.saveKey); } catch (err) { return false; } })();
     const row = (a, b, cls = '') => `<div class="sRow ${cls}"><span>${a}</span><b>${b}</b></div>`;
@@ -1452,16 +1415,18 @@ export class Game {
     const render = () => {
       const buttons = [];
       // Rewarded ad: gandakan keuntungan bersih (sekali per laporan, hanya jika untung)
-      if (net > 0 && !doubled) buttons.push({ label: `📺 Gandakan Keuntungan 2× (+${rp(net)})`, cls: 'adBtn', onClick: () => {
+      if (net > 0 && !doubled && adLeft('laporan')) buttons.push({ label: `📺 Gandakan Keuntungan 2× (+${rp(net)})`, cls: 'adBtn', onClick: () => {
         showRewardedAd(() => {
           doubled = true;
           e.money += net; s.adBonus = net; e.bump('ads'); e.save();
           this.sfx.cash(); haptic('money'); this.ui.shout(`+${rp(net)}`);
           render();
-        }, { reason: `Gandakan keuntungan +${rp(net)}` });
+        }, { reason: `Gandakan keuntungan +${rp(net)}`, place: 'laporan' });
       } });
       buttons.push({ label: this.exploreEnabled ? `🌅 Lanjut ke Pagi Hari ke-${e.day}` : `Buka Hari ke-${e.day}`, cls: 'primary', onClick: () => { this.ui.closeModal(); this.nextDay(); } });
       buttons.push({ label: '🛒 Toko Upgrade', onClick: () => this.openShop(() => this.showSummaryAgain(dayDone)) });
+      const due = this.jalur.claimable + (this.tur.ready ? 1 : 0);
+      if (due) buttons.push({ label: `🎁 Ambil ${due} hadiah`, cls: 'okBtn', onClick: () => goalsScreen(this, () => render()) });
       const sp = this.skills.st.pts;
       buttons.push({ label: sp ? `🎓 Skill (${sp} poin!)` : '🎓 Skill Juragan', cls: sp ? 'adBtn' : '', onClick: () => this.skills.open(() => this.showSummaryAgain(dayDone)) });
       this.ui.modal(`
@@ -1489,9 +1454,12 @@ export class Game {
           ${s.online ? note('📦 Online', s.online) : ''}${s.onlineLost ? note('Online batal', s.onlineLost) : ''}${s.snacks ? note('🍞 Camilan', s.snacks) : ''}
           ${s.closedEarly ? note('🌙 Tutup awal', s.closedEarly) : ''}${s.bonNew ? note('📒 Bon baru', rp(s.bonNew)) : ''}${s.bonPaid ? note('Bon dibayar', rp(s.bonPaid)) : ''}${s.denda ? note('👮 Denda razia', rp(s.denda)) : ''}
         </div>
-        ${nextBranch(e) ? `<div class="omzetBar"><span>Omzet menuju ${nextBranch(e).icon} ${nextBranch(e).name}: ${rp(e.branchOmzet)} / ${rp(needFor(e))}</span><div class="meter"><i style="width:${(prestigeProgress(e) * 100).toFixed(1)}%"></i></div></div>` : ''}
-        ${challengeHTML}${endingBarHTML(e)}
+        ${goalCard(this)}
+        ${challengeHTML}
         <p class="saved">Saldo ${rp(e.money)} · ${saved ? '💾 Progres tersimpan otomatis' : '⚠️ Penyimpanan tidak tersedia di browser ini'}</p>`, buttons);
+      this.ui.el.modalCard.className = 'sumCard';
+      const back = () => render(), gc = this.ui.el.modalCard.querySelector('[data-goal]');
+      if (gc) gc.addEventListener('click', () => { const x = nextGoal(this); x.shop ? this.openShop(back) : goalsScreen(this, back, x.tab || 'utama'); });
     };
     if (endingReady(e)) { track('ending', { day: e.day - 1 }); showEnding(this, render); }   // v0.19: tamat → layar Juragan dulu, lalu laporan
     else render();

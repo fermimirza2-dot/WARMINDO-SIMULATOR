@@ -1,6 +1,6 @@
 {
   "name": "warmindo-simulator",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "description": "Warmindo Simulator 2.5D - MVP",
   "scripts": {
     "serve": "npx --yes serve www -l 8080",

@@ -325,7 +325,36 @@ export const ADS = {
   emergencyCash: 25000,    // "Suntikan Modal Darurat"
   emergencyBelow: 10000,   // tombol muncul jika saldo di bawah ini
   emergencyPerDay: 2,
+  // v0.37: jatah per hari (tanggal HP). Semua iklan pilihan pemain, tidak pernah muncul sendiri.
+  caps: { total: 12, laporan: 6, darurat: 4, setoran: 3, token: 2, misi: 2 },
 };
+
+// ---------- v0.37: Tur Nusantara (setelah tamat) ----------
+// mod: spawn/patience/tip = tambahan (0.1 = +10%), price = pengali harga, rain = pengali peluang gerimis, mix = pengali jenis pelanggan
+export const CITIES = [
+  { id: 'bandung', name: 'Bandung', icon: '⛰️', tag: 'Dingin & sering gerimis', recipe: 'kocok', desc: 'Udara dingin: mie kuah laris, hujan lebih sering, pelanggan betah menunggu.',
+    sky: '#0c1826', hemiSky: '#9db8d8', hemiGround: '#26323a', moon: '#c8dcff', lamp: '#ffc98a', mod: { patience: 0.1, rain: 1.6, mix: { skripsi: 1.3 } } },
+  { id: 'jogja', name: 'Yogyakarta', icon: '🎭', tag: 'Kota pelajar, harga miring', recipe: 'lethek', desc: 'Ramai sekali, tapi harga jual turun 12%. Mahasiswa mendominasi.',
+    sky: '#1a1408', hemiSky: '#d8bd8c', hemiGround: '#3a2c18', moon: '#ffe6b0', lamp: '#ffb44a', mod: { spawn: 0.25, price: 0.88, mix: { mahasiswa: 1.7, skripsi: 1.3 } } },
+  { id: 'surabaya', name: 'Surabaya', icon: '🦈', tag: 'Panas & serba cepat', recipe: 'suroboyo', desc: 'Pelanggan ramai tapi tidak sabaran. Abang ojol datang terus.',
+    sky: '#1d0f12', hemiSky: '#e0a48c', hemiGround: '#3a2020', moon: '#ffc4a8', lamp: '#ff9a5a', mod: { spawn: 0.15, patience: -0.15, tip: 0.1, mix: { ojol: 1.6 } } },
+  { id: 'medan', name: 'Medan', icon: '🌋', tag: 'Tegas tapi royal', recipe: 'gomak', desc: 'Tip jauh lebih besar kalau puas, tapi kesabaran pelanggan tipis.',
+    sky: '#170c1e', hemiSky: '#b79ae0', hemiGround: '#33233a', moon: '#e2c0ff', lamp: '#ff8f6a', mod: { tip: 0.4, patience: -0.2, mix: { karyawan: 1.3 } } },
+  { id: 'makassar', name: 'Makassar', icon: '⛵', tag: 'Malam di tepi pantai', recipe: 'titi', desc: 'Orang pesisir berani bayar lebih: harga jual naik 10%, tapi pelanggan lebih sedikit.',
+    sky: '#07171c', hemiSky: '#8cd4d0', hemiGround: '#1c3236', moon: '#b8fff4', lamp: '#ffd98a', mod: { price: 1.1, spawn: -0.08 } },
+  { id: 'denpasar', name: 'Denpasar', icon: '🌺', tag: 'Vlogger & wisatawan', recipe: 'plecing', desc: 'Food vlogger di mana-mana. Layani sempurna supaya viral dan banjir tip.',
+    sky: '#1c0d1a', hemiSky: '#f0a8c8', hemiGround: '#38222c', moon: '#ffd0e8', lamp: '#ffb0a0', mod: { tip: 0.2, mix: { vlogger: 2.2, mahasiswa: 0.6 } } },
+];
+export const TOUR = {
+  cost: 2500000, costGrow: 0.25,        // biaya pindah kota = tempat uang akhir permainan dipakai
+  omzet: 8000000, omzetGrow: 0.2,       // target omzet kota ke-n
+  khas: 16, five: 60, tokens: 10, prize: 0.12,
+  bonusOf: (n) => 1 + 0.08 * Math.min(6, n) + 0.04 * Math.max(0, n - 6),   // bonus harga dari total bintang
+};
+// ---------- v0.37: Jalur Juragan (gratis, 28 hari) ----------
+export const JALUR = { weeks: 4, tiers: 20, perTier: 80, ptsQuest: 10, ptsNight: 10, ptsLogin: 20, ptsWeek: 80, money: 15000, skin: 'batik' };
+// ---------- v0.37: setoran cabang saat game ditutup ----------
+export const SETORAN = { perBranch: 6000, perStar: 5000, maxHours: 8, minShow: 5000 };
 
 // ---------- Tahap 7: Tutorial ----------
 export const TUTORIAL = {
@@ -393,6 +422,10 @@ export const SKINS = {
   sultan: { id: 'sultan', name: 'Sultan Emas', desc: 'Gerobak emas, lampu terang benderang.', price: 300000, icon: '👑',
     body: '#c9a227', bodyDark: '#8a6d12', trim: '#fff1a8', roof: '#7a1020', pole: '#ffd75e', tarp: '#b8860b',
     bulb: '#fff2d0', bulbMesh: '#ffffff', bulbIntensity: 28, banner: 'sultan', swatch: ['#c9a227', '#7a1020', '#fff1a8'] },
+  // v0.37: hadiah tingkat 20 Jalur Juragan (tidak dijual). Memakai gerobak HD yang diwarnai ulang.
+  batik: { id: 'batik', name: 'Batik Sogan', desc: 'Gerobak cokelat sogan, lampu kuning tembaga.', price: 0, reward: 'Hadiah tingkat 20 Jalur Juragan', icon: '🟤', hdTint: '#c08a5a',
+    body: '#7a4a26', bodyDark: '#4a2a14', trim: '#e8c07a', roof: '#5a3018', pole: '#d8b48a', tarp: '#6a3c1c',
+    bulb: '#ffb45a', bulbMesh: '#ffe0a8', bulbIntensity: 20, banner: 'klasik', swatch: ['#7a4a26', '#e8c07a', '#4a2a14'] },
 };
 
 // =====================================================================

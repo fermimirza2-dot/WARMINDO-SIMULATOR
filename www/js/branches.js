@@ -9,12 +9,16 @@
 //   • BONUS PERMANEN: +30% harga jual semua menu (bertumpuk tiap cabang)
 //   • lencana cabang di HUD
 // =====================================================================
-import { BRANCHES, PRESTIGE, ECONOMY, omzetFor } from './config.js';
+import { BRANCHES, PRESTIGE, ECONOMY, omzetFor, CITIES } from './config.js';
 import { track } from './analytics.js';
 
 export const MAX_BRANCH = BRANCHES.length - 1;
 
-export function branchInfo(econ) { return BRANCHES[Math.min(econ.branch, MAX_BRANCH)]; }
+/** Lokasi warung sekarang: cabang, atau kota Tur Nusantara (v0.37). */
+export function branchInfo(econ) {
+  if (econ.ended && econ.tour && econ.tour.city >= 0) return CITIES[econ.tour.city];
+  return BRANCHES[Math.min(econ.branch, MAX_BRANCH)];
+}
 export function nextBranch(econ) { return econ.branch < MAX_BRANCH ? BRANCHES[econ.branch + 1] : null; }
 
 /** Progres omzet menuju cabang berikutnya (0..1). */

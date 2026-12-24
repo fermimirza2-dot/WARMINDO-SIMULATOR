@@ -28,6 +28,6 @@ export function applySkin(game) {
   }
   game.facilities.setTarpColor(s.tarp);
   game.facilities.setNeon(!!s.neon || game.econ.owns('neon'));   // v0.19: upgrade Papan Neon
-  if (w.setCartHD) w.setCartHD(s.id === 'klasik');   // v0.33: gerobak HD hanya untuk tema Klasik
+  if (w.setCartHD) { w.setCartHD(s.id === 'klasik' || !!s.hdTint); w.tintCartHD && w.tintCartHD(s.hdTint || null); }   // v0.33: gerobak HD hanya untuk tema Klasik
   game.facilities.setBanner(game.econ.warungName, game.econ.owns('spanduk'), s.banner);
 }

@@ -68,6 +68,7 @@ export class LoginCalendar {
     }
     this.state.last = today();
     this.state.count += 1;
+    if (g.jalur) g.jalur.onEvent('login');   // v0.37
     e.save();
     g.applyUpgrades();
     g.sfx.unlock(); g.sfx.achieve();

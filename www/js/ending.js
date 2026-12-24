@@ -40,7 +40,7 @@ export function showEnding(g, done) {
         <div><b>${e.achievements.size}</b><small>gelar</small></div>
         <div><b>${e.recipes.size}</b><small>resep rahasia</small></div>
       </div>
-      <p class="hint2">Hadiah: 🎟️ ${ENDING.tokens} token gacha. Warung tetap buka — mulai sekarang ada <b>Tantangan Harian</b> setiap malam. Berhasil beruntun, hadiahnya makin besar!</p>
+      <p class="hint2">Hadiah: 🎟️ ${ENDING.tokens} token gacha. Warung tetap buka — ada <b>Tantangan Harian</b> tiap malam, dan 🗺️ <b>Tur Nusantara</b> terbuka: bawa warungmu ke 6 kota!</p>
     </div>`, [
     { label: '🔥 Lanjut ke Mode Juragan', cls: 'primary', onClick: () => { g.ui.closeModal(); done && done(); } },
   ]);

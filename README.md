@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.36.0
+# Warmindo Simulator 2.5D — v0.37.0
+
+> v0.37.0 (mudah dipakai & main jangka panjang): `menus.js` — menu awal 1 tombol besar + ubin, menu Jeda ringkas, satu layar **⚙️ Pengaturan**, Toko bertab + **Saran** (`goals.js`). HUD saldo tidak lagi tertutup. Isi baru: **🗺️ Tur Nusantara** (`tur.js`, 6 kota setelah tamat, berulang tanpa batas), **🏅 Jalur Juragan** gratis 28 hari + misi mingguan (`jalur.js`), **📥 Setoran cabang** saat game ditutup (`setoran.js`). Iklan (`ads.js`): 5 penempatan opsional, jatah harian `ADS.caps`, izin UMP sebelum iklan pertama, hadiah setelah iklan ditutup. Field save baru: `tour`, `jalur`, `setoranAt`. Tes: `tests/reg_v37.py`.
 
 > v0.36.0 (persiapan rilis): halaman **🙏 Kredit & Lisensi** (menu awal & Jeda; paket mobil CC-BY 4.0 oleh zairiq-123 wajib dicantumkan). Ojol hijau → **ungu fiktif** (`tokoh/ojol.glb`, potret, gambar toko). Mode grafis **Hemat**: `assets/lite/*` (`scripts/aset-lite.py`), 30 fps, dipilih otomatis di HP RAM ≤2 GB, dan mutu turun sendiri bila tetap berat (`gfxmode.js`; pilihan pemain dihormati). Tes: `tests/reg_hemat_kredit.py`.
 

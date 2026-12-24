@@ -7,7 +7,7 @@
 // Semua akses localStorage dibungkus try/catch: di beberapa WebView
 // penyimpanan bisa tidak tersedia, dan game tetap jalan tanpa save.
 // =====================================================================
-import { ECONOMY, SHOP, PRESTIGE, STOCK } from './config.js';
+import { ECONOMY, SHOP, PRESTIGE, STOCK, CITIES, TOUR } from './config.js';
 
 const DEFAULT_NAME = 'WARMINDO BAROKAH';
 
@@ -48,11 +48,18 @@ export class Economy {
     this.exploreTipSeen = false;
     // v0.24
     this.priceLevel = 0; this.featured = null; this.regulars = {}; this.rival = null; this.skills = null; this.hints = []; this.seasonsSeen = [];
+    this.tour = null; this.jalur = null; this.setoranAt = 0;   // v0.37
     this.resetDayStats();
   }
 
   /** Bonus permanen dari cabang: +30% harga jual per cabang yang dibuka. */
-  get priceMult() { return (1 + this.branch * PRESTIGE.priceBonus) * (1 + this.levelPriceUp); }
+  get priceMult() { return (1 + this.branch * PRESTIGE.priceBonus) * (1 + this.levelPriceUp) * this.tourPrice; }
+  /** v0.37: bonus harga dari total Bintang Kota × sifat harga kota yang sedang disinggahi. */
+  get tourPrice() {
+    const t = this.tour; if (!t) return 1;
+    const c = t.city >= 0 && CITIES[t.city];
+    return TOUR.bonusOf(t.stars.reduce((a, b) => a + b, 0)) * ((c && c.mod.price) || 1);
+  }
   /** v0.19: bonus harga dari upgrade "Naik Kelas" gerobak (ambil yang tertinggi). */
   get levelPriceUp() { return SHOP.reduce((m, it) => (it.priceUp && this.owns(it.id) ? Math.max(m, it.priceUp) : m), 0); }
 
@@ -165,6 +172,7 @@ export class Economy {
         priceLevel: this.priceLevel || 0, featured: this.featured || null, regulars: this.regulars || {}, rival: this.rival || null,
         skills: this.skills || null, hints: this.hints || [], seasonsSeen: this.seasonsSeen || [],
         stock: this.stock, bon: this.bon, exploreTipSeen: this.exploreTipSeen, history: this.history || [], tipsSeen: this.tipsSeen || [], branchSince: this.branchSince || 1, ended: !!this.ended, endDay: this.endDay || 0, streak: this.streak || 0, bestStreak: this.bestStreak || 0,
+        tour: this.tour || null, jalur: this.jalur || null, setoranAt: this.setoranAt || 0,   // v0.37
       }));
       return true;
     } catch (e) { return false; /* penyimpanan tidak tersedia */ }
@@ -218,6 +226,11 @@ export class Economy {
       if (d.skills && typeof d.skills === 'object' && typeof d.skills.xp === 'number') this.skills = d.skills;
       if (Array.isArray(d.hints)) this.hints = d.hints.filter(x => typeof x === 'string');
       if (Array.isArray(d.seasonsSeen)) this.seasonsSeen = d.seasonsSeen.filter(x => typeof x === 'string');
+      // v0.37
+      if (d.tour && Array.isArray(d.tour.stars)) this.tour = { city: -1, khas: 0, five: 0, done: false, ...d.tour, stars: CITIES.map((_, i) => Math.max(0, Math.floor(+d.tour.stars[i] || 0))) };
+      if (this.tour && !(this.tour.city >= -1 && this.tour.city < CITIES.length)) this.tour.city = -1;
+      if (d.jalur && typeof d.jalur.pts === 'number' && Array.isArray(d.jalur.list)) this.jalur = d.jalur;
+      this.setoranAt = typeof d.setoranAt === 'number' ? d.setoranAt : 0;
       if (Array.isArray(d.bon)) this.bon = d.bon.filter(b => b && typeof b.amount === 'number').slice(0, 20);
       this.ratingStart = this.rating;
       return true;

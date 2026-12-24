@@ -55,7 +55,7 @@ export class WeatherSystem {
   reset() {
     // v0.12: cuaca malam bisa sudah "diramal" saat jelajah siang (gosip pangkalan ojek)
     const f = this.g.forcedWeather; this.g.forcedWeather = null;
-    const rainy = this.g.seasons ? this.g.seasons.rainMult : 1;   // v0.24: musim hujan lebih sering gerimis
+    const rainy = (this.g.seasons ? this.g.seasons.rainMult : 1) * ((this.g.tur && this.g.tur.mods.rain) || 1);   // v0.24: musim hujan lebih sering gerimis
     this.set(f || (Math.random() < 0.65 / rainy ? 'cerah' : 'gerimis'), true);
   }
 

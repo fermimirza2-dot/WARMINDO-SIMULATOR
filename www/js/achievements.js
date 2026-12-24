@@ -35,6 +35,10 @@ export const ACHIEVEMENTS = [
   { id: 'sahabat',   icon: '🤝', title: 'Sahabat Warga',       desc: 'Tamatkan cerita 1 pelanggan langganan.', test: (l) => (l.regularCh || 0) >= 5 },
   { id: 'rajalaris', icon: '🏪', title: 'Raja Laris',          desc: 'Kalahkan Warung Mas Bro.',              test: (l) => (l.rivalWin || 0) >= 1 },
   { id: 'senior',    icon: '🎓', title: 'Juragan Senior',      desc: 'Capai level juragan 8.',                test: (l, e) => e.skills && e.skills.lvl >= 8 },
+  // --- v0.37 ---
+  { id: 'tur1',      icon: '🗺️', title: 'Perantau Kuliner',    desc: 'Raih 1 Bintang Kota di Tur Nusantara.', test: (l, e) => !!e.tour && e.tour.stars.some(s => s > 0) },
+  { id: 'tur6',      icon: '🇮🇩', title: 'Warmindo Nusantara',  desc: 'Raih bintang di semua 6 kota.',         test: (l, e) => !!e.tour && e.tour.stars.every(s => s > 0) },
+  { id: 'jalur10',   icon: '🏅', title: 'Pejuang Musim',       desc: 'Capai tingkat 10 Jalur Juragan.',       test: (l) => (l.jalurMax || 0) >= 10 },
 ];
 
 /** Cek semua gelar; kembalikan daftar yang BARU terbuka. */

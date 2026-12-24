@@ -1,70 +1,99 @@
 // =====================================================================
-// ads.js — Kerangka iklan berhadiah (Rewarded Ads).
+// ads.js — Iklan berhadiah (Rewarded Ads). Selalu pilihan pemain, tidak
+// pernah muncul sendiri.
 //
-//   showRewardedAd(onSuccess, { reason })
+//   showRewardedAd(onSuccess, { reason, place })
+//   adLeft(place) → sisa jatah hari ini (0 = sembunyikan tombolnya)
 //
-// • Jika aplikasi dibungkus Capacitor DAN plugin AdMob terpasang
-//   (@capacitor-community/admob), wrapper ini memakai iklan sungguhan.
-// • Jika tidak (browser / sebelum SDK dipasang), tampil modal SIMULASI
-//   "Menonton Iklan Sponsor 3 detik…" supaya alur hadiah mudah diuji.
-//
+// • Capacitor + @capacitor-community/admob → iklan sungguhan. Sebelum iklan
+//   pertama, formulir izin Google (UMP) ditampilkan bila wilayahnya wajib.
+// • Browser → modal SIMULASI 3 detik.
 // Hadiah HANYA diberikan lewat onSuccess setelah iklan selesai ditonton.
 // =====================================================================
 import { ADS } from './config.js';
+import { track } from './analytics.js';
 
-let hooks = { onStart: () => {}, onEnd: () => {} };
+let hooks = { onStart: () => {}, onEnd: () => {}, onFail: () => {} };
 let busy = false;
 
 /** Game memasang hook untuk menjeda game & membisukan audio selama iklan. */
 export function setAdHooks(h) { hooks = { ...hooks, ...h }; }
 
+// ---------------- Jatah harian (tanggal HP) ----------------
+const KEY = 'warmindo-ads-day';
+function quota() {
+  const d = new Date().toDateString();
+  let q = null; try { q = JSON.parse(localStorage.getItem(KEY)); } catch { q = null; }
+  return q && q.d === d && q.n ? q : { d, n: {} };
+}
+export function adLeft(place) {
+  const n = quota().n, all = Object.values(n).reduce((a, b) => a + b, 0);
+  return Math.max(0, Math.min((ADS.caps[place] ?? 3) - (n[place] || 0), ADS.caps.total - all));
+}
+function use(place) { const q = quota(); q.n[place] = (q.n[place] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(q)); } catch { /* abaikan */ } }
+
+// ---------------- AdMob ----------------
 /** Apakah SDK AdMob (Capacitor) tersedia? */
 function admob() {
   const P = window.Capacitor && window.Capacitor.Plugins;
   return P && P.AdMob ? P.AdMob : null;
 }
-
-let admobReady = false;
-async function initAdmob(A) {
-  if (admobReady) return;
+let ready = null, loadedAt = 0, privacyForm = false;
+const setup = (A) => ready || (ready = (async () => {
+  let ok = true;
+  try {
+    let c = await A.requestConsentInfo();
+    if (!c.canRequestAds && c.isConsentFormAvailable) c = await A.showConsentForm();
+    ok = c.canRequestAds !== false; privacyForm = c.privacyOptionsRequirementStatus === 'REQUIRED';
+  } catch (e) { console.warn('Izin iklan tidak bisa diperiksa:', e); ok = false; }
+  if (!ok) { ready = null; throw new Error('Iklan belum diizinkan'); }
   await A.initialize({ initializeForTesting: ADS.testing });
-  admobReady = true;
+})().catch((e) => { ready = null; throw e; }));
+async function preload(A) {
+  if (Date.now() - loadedAt < 50 * 60000) return;      // iklan termuat kedaluwarsa ±1 jam
+  await A.prepareRewardVideoAd({ adId: ADS.rewardedAdUnitId, isTesting: ADS.testing });
+  loadedAt = Date.now();
+}
+/** Perlu tombol "Pilihan privasi iklan" di Pengaturan? */
+export const needsAdPrivacy = () => privacyForm;
+export async function openAdPrivacy() { const A = admob(); if (A) { try { await A.showPrivacyOptionsForm(); } catch (e) { console.warn(e); } } }
+
+async function realAd(A) {
+  await setup(A); await preload(A);
+  // hadiah diterima SEBELUM iklan ditutup → tunggu tertutup dulu supaya game tidak jalan di belakang iklan
+  let h = null, closed;
+  const gone = new Promise(r => { closed = r; });
+  try { h = await A.addListener('onRewardedVideoAdDismissed', () => closed()); } catch { closed(); }
+  try {
+    const reward = await A.showRewardVideoAd();
+    await Promise.race([gone, new Promise(r => setTimeout(r, 90000))]);
+    return !!reward;
+  } finally { loadedAt = 0; h && h.remove && h.remove(); setTimeout(() => preload(A).catch(() => {}), 1500); }
 }
 
 /**
  * Tampilkan iklan berhadiah.
- * @param {Function} onSuccess  dipanggil jika iklan ditonton sampai selesai
- * @param {object} [opts]       { reason: teks hadiah, mis. "Gandakan keuntungan" }
  * @returns {Promise<boolean>}  true jika hadiah diberikan
  */
 export async function showRewardedAd(onSuccess, opts = {}) {
-  if (busy) return false;
+  const place = opts.place || 'lain';
+  if (busy || adLeft(place) <= 0) return false;
   busy = true;
-  hooks.onStart();
-  let rewarded = false;
+  hooks.onStart(); track('ad_open', { place });
+  let rewarded = false, failed = false;
   try {
     const A = admob();
-    if (A) {
-      // --- Iklan sungguhan (Capacitor AdMob) ---
-      // Cek nama method di dokumentasi versi plugin yang kamu pasang.
-      await initAdmob(A);
-      await A.prepareRewardVideoAd({ adId: ADS.rewardedAdUnitId, isTesting: ADS.testing });
-      const reward = await A.showRewardVideoAd();
-      rewarded = !!reward;
-    } else {
-      // --- Simulasi untuk pengujian ---
-      rewarded = await simulateAd(opts.reason || 'Hadiah');
-    }
+    rewarded = A ? await realAd(A) : await simulateAd(opts.reason || 'Hadiah');
   } catch (e) {
-    console.warn('Iklan gagal dimuat:', e);
-    rewarded = false;
+    failed = String((e && e.code) || '') !== 'REWARDED_AD_CANCELLED';
+    console.warn('Iklan tidak selesai:', e);
   }
   hooks.onEnd();
   busy = false;
-  if (rewarded && onSuccess) onSuccess();
+  if (rewarded) { use(place); track('ad_reward', { place }); if (onSuccess) onSuccess(); }
+  else if (failed) { track('ad_fail', { place }); hooks.onFail(); }
   return rewarded;
 }
-
 /** Modal iklan simulasi dengan hitung mundur. Pemain bisa batal (tanpa hadiah). */
 function simulateAd(reason) {
   return new Promise((resolve) => {

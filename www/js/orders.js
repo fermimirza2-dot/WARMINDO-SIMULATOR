@@ -33,11 +33,18 @@ const SPECIAL_CHANCE = 0.3;
 let FEATURED = null;
 export function setFeatured(id) { FEATURED = id && TOPPINGS[id] ? id : null; }
 
+// v0.37: menu khas kota Tur Nusantara → jauh lebih sering dipesan selama di kota itu
+let KHAS = null;
+export function setKhas(id) { KHAS = id; }
+
 /** Kadang pelanggan pesan menu spesial yang resepnya sudah terbuka. */
 function maybeSpecial(o) {
   const list = RECIPES.filter(r => DISCOVERED.has(r.id) && recipeAvailable(r, isAvail));
-  if (!list.length || Math.random() > SPECIAL_CHANCE) return o;
-  const r = list[Math.floor(Math.random() * list.length)];
+  if (!list.length || Math.random() > (KHAS ? 0.45 : SPECIAL_CHANCE)) return o;
+  const kh = KHAS && Math.random() < 0.6 && list.find(x => x.id === KHAS);
+  const rest = KHAS ? list.filter(x => x.id !== KHAS) : list;
+  const r = kh || rest[Math.floor(Math.random() * rest.length)];
+  if (!r) return o;
   if (r.drink) return { ...o, drink: r.drink };
   return { noodle: r.noodle || 'goreng', anyNoodle: r.noodle === null, toppings: [...r.toppings], drink: o.drink, special: r.id, label: r.name };
 }

@@ -36,6 +36,13 @@ const TEMPLATES = [
     event: 'wifi', match: () => 1 },
 ];
 
+function make(t) {
+  const target = t.make();
+  // hadiah sebanding tingkat kesulitan
+  const reward = t.money ? r500(target * 0.35 + 3000) : r500(3000 + target * rnd(1500, 2500));
+  return { tid: t.id, icon: t.icon, text: t.text(target), target, progress: 0, reward, claimed: false, money: !!t.money };
+}
+
 export class QuestSystem {
   constructor(econ) {
     this.econ = econ;
@@ -50,12 +57,7 @@ export class QuestSystem {
   ensureForDay(day) {
     if (this.econ.quests && this.econ.quests.day === day) return;
     const pool = [...TEMPLATES].sort(() => Math.random() - 0.5);
-    const list = pool.slice(0, QUESTS_PER_DAY).map(t => {
-      const target = t.make();
-      // hadiah sebanding tingkat kesulitan
-      const reward = t.money ? r500(target * 0.35 + 3000) : r500(3000 + target * rnd(1500, 2500));
-      return { tid: t.id, icon: t.icon, text: t.text(target), target, progress: 0, reward, claimed: false, money: !!t.money };
-    });
+    const list = pool.slice(0, QUESTS_PER_DAY).map(make);
     this.econ.quests = { day, list };
     this.econ.save();
     this.onChange && this.onChange();
@@ -63,6 +65,7 @@ export class QuestSystem {
 
   /** Catat kejadian gameplay. */
   track(event, data = {}) {
+    if (this.tap) this.tap(event, data);   // v0.37: Tur, Jalur & misi mingguan ikut mendengar
     let changed = false;
     for (const q of this.list) {
       if (q.claimed || q.progress >= q.target) continue;
@@ -75,6 +78,17 @@ export class QuestSystem {
       if (q.progress >= q.target) this.onDone && this.onDone(q);
     }
     if (changed) this.onChange && this.onChange();
+  }
+
+  /** v0.37: tukar satu misi yang belum selesai dengan misi lain (hadiah iklan). */
+  reroll() {
+    const i = this.list.findIndex(q => !q.claimed && q.progress < q.target);
+    if (i < 0) return false;
+    const used = new Set(this.list.map(q => q.tid));
+    const pool = TEMPLATES.filter(t => !used.has(t.id));
+    this.list[i] = make(pool[Math.floor(Math.random() * pool.length)]);
+    this.econ.save(); this.onChange && this.onChange();
+    return this.list[i];
   }
 
   /** Klaim hadiah misi ke-i. */

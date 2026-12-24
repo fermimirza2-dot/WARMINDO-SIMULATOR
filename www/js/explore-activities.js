@@ -31,6 +31,7 @@ export class ExploreActivities {
     this.plays[key] = n + 1;
     this.flags[key] = true;
     track('minigame_end', { id: key, play: n + 1, day: this.econ.day });
+    const G = this.g || this.game; if (G && G.jalur) G.jalur.onEvent('minigame');   // v0.37
     if (n === 0) setTimeout(() => this.active && this.tipOnce('ulang', '🔁 Minigame bisa <b>dimainkan lagi</b>! Hadiah main ulang makin kecil, tapi tetap seru buat latihan.'), 900);
     return { first: n === 0, mult: [1, 0.5, 0.3][n] ?? 0.2, n: n + 1 };
   }

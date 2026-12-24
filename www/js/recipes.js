@@ -36,6 +36,13 @@ export const RECIPES = [
     hint: 'Campur 2 saset: daun yang dicelup + manis kental.' },
   { id: 'begadang', name: 'Kopi Begadang', icon: '🦉', img: 'assets/ui/food_begadang.png', drink: 'begadang', mix: ['kopi', 'energi'], price: 8000,
     hint: 'Campur 2 saset: hitam pahit + yang bikin melek. Buat yang lembur.' },
+  // --- v0.37: menu khas kota Tur Nusantara (terbuka otomatis saat warung pindah ke kota itu) ---
+  { id: 'kocok', city: 'Bandung', name: 'Mie Kocok Bandung', icon: '🍜', img: 'assets/ui/ic_kuah.png', noodle: 'kuah', toppings: ['bakso', 'sayur'], price: 22000, hint: 'Menu khas Bandung.' },
+  { id: 'lethek', city: 'Yogyakarta', name: 'Mie Lethek Jogja', icon: '🍝', img: 'assets/ui/ic_goreng.png', noodle: 'goreng', toppings: ['telur', 'sayur'], price: 20000, hint: 'Menu khas Yogyakarta.' },
+  { id: 'suroboyo', city: 'Surabaya', name: 'Mie Goreng Suroboyo', icon: '🍝', img: 'assets/ui/ic_goreng.png', noodle: 'goreng', toppings: ['telur', 'bakso'], price: 23000, hint: 'Menu khas Surabaya.' },
+  { id: 'gomak', city: 'Medan', name: 'Mie Gomak Medan', icon: '🍜', img: 'assets/ui/food_nyemek.png', noodle: 'kuah', toppings: ['cabai', 'kornet'], price: 23000, hint: 'Menu khas Medan.' },
+  { id: 'titi', city: 'Makassar', name: 'Mie Titi Makassar', icon: '🍝', img: 'assets/ui/ic_goreng.png', noodle: 'goreng', toppings: ['bakso', 'sayur'], price: 24000, hint: 'Menu khas Makassar.' },
+  { id: 'plecing', city: 'Denpasar', name: 'Mie Plecing Bali', icon: '🍝', img: 'assets/ui/food_setan.png', noodle: 'goreng', toppings: ['telur', 'sayur', 'cabai'], price: 24000, hint: 'Menu khas Denpasar.' },
 ];
 
 /** Saset yang bisa dicampur di menu "Racik Campuran". */

@@ -8,6 +8,7 @@
 // =====================================================================
 import { COLLECTION, RARITY_WEIGHT, GACHA } from './config.js';
 import { rp } from './economy.js';
+import { showRewardedAd, adLeft } from './ads.js';
 
 /** Total bonus pasif dari koleksi. Dipanggil saat koleksi berubah (bukan tiap frame). */
 export function bonuses(owned) {
@@ -76,11 +77,13 @@ export class Gacha {
           <div class="gBase"><span>🎟️ ${e.tokens} token</span></div>
         </div>
         ${result}
-        <div class="row"><button type="button" class="big hot" id="gSpin" ${e.tokens < GACHA.cost ? 'disabled' : ''}>Putar Kapsul (${GACHA.cost} 🎟️)</button></div>
+        <div class="row"><button type="button" class="big hot" id="gSpin" ${e.tokens < GACHA.cost ? 'disabled' : ''}>Putar Kapsul (${GACHA.cost} 🎟️)</button>${adLeft('token') ? `<button type="button" class="big adTok" id="gAd">📺 +1 token gratis (${adLeft('token')}×)</button>` : ''}</div>
         <p class="hint2">Token didapat dari Misi Harian (+1 tiap klaim) dan Absen Harian.</p>
         <h4 class="albH">Album Nostalgia ${e.collection.size}/${COLLECTION.length}</h4>
         <div class="bonusLine">${totals.length ? 'Bonus aktif: ' + totals.join(' · ') : 'Belum ada bonus. Kumpulkan item!'}</div>
         <div class="album">${album}</div>`, [{ label: 'Tutup', cls: 'primary', onClick: close }]);
+      const ad = g.ui.el.modalCard.querySelector('#gAd');
+      if (ad) ad.addEventListener('click', () => showRewardedAd(() => { g.econ.tokens += 1; g.econ.bump('ads'); g.econ.save(); g.sfx.good(); render(); }, { reason: '1 Token Gacha', place: 'token' }));
       const btn = g.ui.el.modalCard.querySelector('#gSpin');
       btn.addEventListener('click', () => {
         btn.disabled = true;

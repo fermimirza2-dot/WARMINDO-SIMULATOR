@@ -521,7 +521,7 @@ body.photo .tutHand,body.photo .tutCard,body.photo .tutMoney,body.photo #questPa
 
 /* grosir */
 .grosir{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:6px 0 8px;padding-right:2px}
-.gRow{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #ecdcb8;border-radius:12px;padding:6px 8px}
+.goRow{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #ecdcb8;border-radius:12px;padding:6px 8px}
 .gRow.low{border-color:#ff8a65;background:#fff3ee}
 .gIc{font-size:26px;width:32px;text-align:center}
 .gTxt{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -1012,3 +1012,108 @@ button .ic img.ic{width:2em;height:2em;display:block;margin:0 auto}
 .credits h3{margin:12px 0 2px}
 .credits details{margin:6px 0}.credits summary{cursor:pointer;font-weight:700}
 .credits pre{white-space:pre-wrap;font-size:11px;max-height:180px;overflow:auto;background:rgba(0,0,0,.06);padding:8px;border-radius:8px;text-align:left}
+
+/* =====================================================================
+   v0.37 — menu yang gampang dipakai
+   ===================================================================== */
+/* HUD: ikon di kiri, label & angka di kanan (dulu ikon mendorong saldo ke bawah sampai tertutup) */
+.pill{justify-content:center}
+.pill:has(.pillIc.lead){display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-content:center;align-items:center}
+.pill .pillIc.lead{grid-row:1/span 2;float:none;margin:0;width:30px;height:30px}
+.pill:has(.pillIc.lead) .lbl{align-self:end}.pill:has(.pillIc.lead) b{align-self:start}
+/* lencana angka */
+.bdg{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d62020;color:#fff;font:800 12px/20px inherit;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fff6dc}
+.mBtn,.tab{position:relative}
+/* tombol utama & ubin */
+#modalCard .mBtn.hero{grid-column:1/-1!important;order:-1;font-size:21px;min-height:58px}
+#modalCard .mBtn.tile{min-height:52px;font-size:15px;display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;line-height:1.15;padding:0 4px}
+.tIc{font-size:22px;width:30px;text-align:center;flex:none}.tIc img.ic{width:28px;height:28px;vertical-align:middle}
+#modalCard.startCard .mBtns{grid-template-columns:1fr 1fr!important}
+#modalCard.startCard .mBtns .mBtn.primary{grid-column:1/-1}
+.statLine{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;align-items:center;margin:6px 0;font-size:15px;color:#5a3e14}
+.statLine img.ic{vertical-align:-.25em}
+/* kartu tujuan */
+.goalCard{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:#fff;border:2px solid #e2c98a;border-radius:14px;padding:8px 10px;margin:8px 0;color:#2a1a0a;font:inherit}
+.goalCard.hot{border-color:#d6332e;background:#fff1e4}
+.goalCard:active{transform:translateY(2px)}
+.gcIc{font-size:30px;flex:none}.gcTx{flex:1;min-width:0}.gcTx b{display:block;font-size:16px;line-height:1.2}.gcTx small{display:block;font-size:13px;color:#7a6548}
+.gcTx>small:first-child{font-size:12px;font-weight:800;color:#b3541e;letter-spacing:.04em}
+.gcTx .meter,.sTxt .meter{display:block}.gcGo{font-size:26px;color:#b3541e}
+.setoran{display:flex;align-items:center;gap:8px;background:#e9f8ee;border:2px solid #9fdcb3;border-radius:14px;padding:6px 10px;margin:6px 0;font-size:24px}
+.setoran div{flex:1;line-height:1.2}.setoran b{display:block;font-size:15px}.setoran small{font-size:13px;color:#4f6b58}
+.buyBtn.ad{background:linear-gradient(#2f9bff,#1565c0);color:#fff;box-shadow:0 3px 0 #0b3d7a}.buyBtn.sm{min-height:36px;font-size:13px}
+#gAd{background:linear-gradient(#2f9bff,#1565c0);color:#fff}
+.row:has(#gAd){display:flex;gap:8px;flex-wrap:wrap}.row:has(#gAd) .big{flex:1 1 150px}
+/* pengaturan */
+.setGrid{display:grid;gap:6px;margin-top:8px}
+.setRow{display:flex;align-items:center;gap:10px;min-height:50px;width:100%;background:#fff;border:2px solid #e6d8b0;border-radius:12px;padding:4px 12px;font:inherit;color:#2a1a0a;text-align:left;font-size:20px}
+.setRow b{flex:1;font-size:16px;line-height:1.2}.setRow b small{display:block;font-size:13px;font-weight:500;color:#7a6548}.setRow em{font-style:normal;color:#b3541e}
+.setRow.danger b{color:#b3201c}
+.sw2{width:46px;height:26px;border-radius:13px;background:#cfc3a0;position:relative;flex:none;transition:background .15s}
+.sw2::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:left .15s}
+.sw2.on{background:#1f9a4e}.sw2.on::after{left:23px}
+.seg{display:flex;border:2px solid #d8c99c;border-radius:10px;overflow:hidden;flex:none}
+.seg button{min-height:40px;padding:0 10px;font:inherit;font-size:14px;font-weight:700;background:#fff6dc;color:#5a3e14;border:0}.seg button.on{background:#2c3a63;color:#fff}
+/* cara main */
+.howGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.howGrid>div{background:#fff;border:2px solid #e6d8b0;border-radius:12px;padding:8px;text-align:center}.howGrid img.ic{width:44px;height:44px;display:block;margin:0 auto 2px}
+.howGrid b{display:block;font-size:15px}.howGrid small{font-size:13px;color:#7a6548;line-height:1.25;display:block}
+/* tujuan */
+.road{display:flex;gap:4px;margin:8px 0}.road>div{flex:1;text-align:center;min-width:0}
+.road span{display:grid;place-items:center;width:38px;height:38px;margin:0 auto 2px;border-radius:50%;background:#eadfbf;border:2px solid #d8c99c;font-size:18px;opacity:.6}
+.road .done span{background:#1f9a4e;border-color:#0f5a2c;color:#fff;opacity:1;font-weight:800}.road .now span{background:#ffe14a;border-color:#d62020;opacity:1}
+.road small{display:block;font-size:12px;line-height:1.1;color:#5a3e14}
+.goalBox{background:#fff;border:2px solid #e2c98a;border-radius:14px;padding:8px 12px;margin:8px 0}.goalBox h4{margin:0 0 2px;font-size:16px}.goalBox small{font-size:13px;color:#7a6548}
+.secH{margin:10px 0 4px;font-size:16px}.secH em{display:block;font-style:normal;font-weight:500;font-size:13px;color:#7a6548}
+.tgRow{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;padding:5px 0;font-size:15px;border-bottom:1px dashed #e2d4ab}
+.tgRow .meter{grid-column:1/-1}.tgRow b{font-size:14px;color:#5a3e14}.tgRow.ok{opacity:.6}.tgRow.ok b{color:#1f9a4e;font-size:18px}
+.linkBtn{background:none;border:0;color:#1565c0;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:0;text-decoration:underline}
+.tierRow{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0}
+.tier{background:#f6ecd0;border:2px solid #e2d4ab;border-radius:10px;text-align:center;padding:4px 2px;min-height:58px}.tier small{display:block;font-weight:800}.tier b{font-size:12.5px;line-height:1.1;display:block}
+.tier.got{background:#e3f7e8;border-color:#9fdcb3}.tier.ready{background:#fff1b8;border-color:#d6332e}
+.cityGrid,.shopGrid,.twoCol{display:grid;gap:6px}
+.cityCard{display:flex;align-items:center;gap:8px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 35%,#fff),#fff 60%);border:2px solid #e2c98a;border-radius:14px;padding:6px 10px}
+.cityCard.here{border-color:#1f9a4e}.cIc{font-size:28px}.cityCard div{flex:1;min-width:0}.cityCard b{font-size:16px}.cityCard small,.cityCard em{display:block;font-size:13px;color:#7a6548;font-style:normal;line-height:1.2}
+.lockBox{text-align:center;padding:18px 10px}.lockBox span{font-size:46px;filter:grayscale(.5)}.lockBox b{display:block;font-size:18px}.lockBox p{font-size:15px;margin:4px auto;max-width:420px}
+/* toko */
+.wideCard .tabs{position:sticky;top:-8px;z-index:3;background:#fff6dc;padding:4px 0;flex-wrap:nowrap}
+.wideCard .tab{padding:0 6px;font-size:14px;white-space:nowrap}
+.wideCard .shopItem{margin:0}.sTxt small{font-size:13.5px;line-height:1.25}.shopItem .lock{font-size:13px;max-width:110px}
+.shopItem.poor{opacity:1}
+@media (max-width:520px) and (orientation:portrait){
+  .wideCard .tabs{overflow-x:auto;scrollbar-width:none;padding-top:8px}.wideCard .tab{flex:1 0 auto;padding:0 12px}
+  .tierRow{grid-template-columns:repeat(3,1fr)}
+}
+@media (min-width: 900px) and (min-height: 501px){ #modalCard.wideCard,#modalCard.startCard,#modalCard.sumCard{width:min(880px,84vw);zoom:.95} }
+@media (max-width:520px) and (orientation:portrait){ .pill .pillIc.lead{display:none}.pill:has(.pillIc.lead){grid-template-columns:1fr}.pill{min-width:0;padding-left:7px;padding-right:7px}.pill.money{flex:1 0 auto}.hudRow{gap:5px}.hudRow .iconBtn{width:44px} }
+@media (orientation: landscape) and (max-height: 500px){
+  #modalCard.wideCard,#modalCard.startCard{zoom:.8;width:min(980px,calc((100vw - 24px - var(--sal) - var(--sar)) / .8));max-height:calc((100vh - 10px - var(--sat) - var(--sab)) / .8)}
+  #modalCard.wideCard .mBtns,#modalCard.startCard .mBtns{grid-template-columns:1fr!important}
+  #modalCard.startCard .mBtns{grid-template-columns:1fr 1fr!important}
+  #modalCard.wideCard .saved,#modalCard.wideCard .hint2{font-size:13px}
+  #modalCard.wideCard .mBtns .mBtn.primary{max-width:360px;width:100%;justify-self:center;min-height:42px}
+  .wideCard .tab{min-height:42px}
+}
+@media (orientation: landscape){
+  .shopGrid,.cityGrid,.twoCol,.setGrid{grid-template-columns:1fr 1fr;column-gap:10px;align-items:start}
+  .howGrid{grid-template-columns:repeat(3,1fr)}
+  .setRow.gfx{grid-column:1/-1}
+  /* menu awal & jeda: info di kiri, tombol di kanan */
+  #modalCard.startCard{display:grid;grid-template-columns:1fr 1.05fr;column-gap:18px;align-content:center}
+  #modalCard.startCard>*{grid-column:1;min-width:0}
+  #modalCard.startCard>.mBtns{grid-column:2;grid-row:1/span 8;position:static;margin:0;padding:0;background:none;align-content:center}
+  #modalCard.startCard>h2:first-child{align-self:end}
+  #modalCard.startCard .logo{margin-bottom:4px}
+}
+/* laporan harian: angka di kiri, hasil & tujuan di kanan */
+@media (orientation: landscape){
+  #modalCard.sumCard{display:grid;grid-template-columns:1.1fr 1fr;column-gap:18px;align-content:start}
+  #modalCard.sumCard>*{grid-column:2;min-width:0}
+  #modalCard.sumCard>h2:first-child,#modalCard.sumCard>.lead,#modalCard.sumCard>.mBtns{grid-column:1/-1}
+  #modalCard.sumCard>.lead{text-align:center;margin:0}
+  #modalCard.sumCard>.summary{grid-column:1;grid-row:3/span 6;margin-top:2px}
+  #modalCard.sumCard>.sumEnd{grid-row:9}
+}
+@media (orientation: landscape) and (max-height: 500px){
+  #modalCard.sumCard{zoom:.76;width:min(980px,calc((100vw - 24px - var(--sal) - var(--sar)) / .76));max-height:calc((100vh - 10px - var(--sat) - var(--sab)) / .76)}
+}
