@@ -21,7 +21,7 @@ import { uiIco } from './icons.js';
 import { track } from './analytics.js';
 
 const tile = (ic, text, n = 0) => `<span class="tIc">${ic}</span><span class="tTx">${text}</span>${n ? `<i class="bdg">${n}</i>` : ''}`;
-const goalsDue = (g) => g.jalur.claimable + g.quests.claimable + (g.tur.ready ? 1 : 0);
+const goalsDue = (g) => g.jalur.claimable + g.quests.claimable + (g.tur.ready ? 1 : 0) + (g.seasons.ready ? 1 : 0);
 const card = (g) => g.ui.el.modalCard;
 /** Tandai kartu modal sebagai layar lebar (dihapus lagi saat modal berikutnya digambar). */
 const wide = (g, cls = 'wideCard') => { card(g).className = cls; };
@@ -117,9 +117,9 @@ export function howTo(g, back) {
 /** Layar Tujuan. */
 export function goalsScreen(g, back, tab = null) {
   const e = g.econ, night = g.state === 'paused' && !g.jedaSiang;
-  tab = tab || (g.tur.ready ? 'tur' : g.jalur.claimable ? 'jalur' : g.quests.claimable ? 'misi' : 'utama');
+  tab = tab || (g.seasons.ready ? 'event' : g.tur.ready ? 'tur' : g.jalur.claimable ? 'jalur' : g.quests.claimable ? 'misi' : 'utama');
   const again = (t = tab) => goalsScreen(g, back, t);
-  const T = [['utama', '🏆 Utama', 0], ['misi', '🎯 Misi', g.quests.claimable], ['jalur', '🏅 Jalur', g.jalur.claimable], ['tur', '🗺️ Tur', g.tur.ready ? 1 : 0]];
+  const T = [['utama', '🏆 Utama', 0], ['misi', '🎯 Misi', g.quests.claimable], ['jalur', '🏅 Jalur', g.jalur.claimable], ['tur', '🗺️ Tur', g.tur.ready ? 1 : 0], ...(g.seasons.event ? [['event', `${g.seasons.event.icon} Event`, g.seasons.ready ? 1 : 0]] : [])];
   const daily = () => {
     const L = g.quests.list, open = L.some(q => !q.claimed && q.progress < q.target);
     return `<h4 class="secH">🎯 Misi harian <em>hadiah uang + 1 🎟️ + poin 🏅</em></h4>${L.length ? L.map((q, i) => `<div class="tgRow ${q.claimed ? 'ok' : ''}"><span>${q.icon} ${q.text}</span>${q.progress >= q.target && !q.claimed ? `<button type="button" class="buyBtn sm" data-q="${i}">Klaim ${rp(q.reward)}</button>` : `<b>${q.claimed ? '✓' : QuestSystem.progressText(q)}</b>`}<div class="meter"><i style="width:${Math.min(100, q.progress / q.target * 100).toFixed(0)}%"></i></div></div>`).join('')
@@ -128,7 +128,7 @@ export function goalsScreen(g, back, tab = null) {
   const body = tab === 'utama' ? `${roadHTML(e)}${goalCard(g)}<div class="twoCol"><div class="goalBox"><h4>📈 Perjalananmu</h4><small>Hari ke-${e.day} · ${e.life.served || 0} pelanggan · ${e.achievements.size} gelar · ${e.recipes.size} resep</small></div>
       ${e.branch ? `<div class="goalBox"><h4>📥 Setoran cabang</h4><small>${rp(setoranNow(e).money)} terkumpul. Ambil di menu utama, penuh setelah ${SETORAN.maxHours} jam.</small></div>` : '<div class="goalBox"><h4>📥 Setoran cabang</h4><small>Buka cabang pertama supaya warung tetap menghasilkan saat game ditutup.</small></div>'}</div>`
     : tab === 'misi' ? `<div class="twoCol"><div>${daily()}</div><div>${g.jalur.weeklyHTML()}</div></div>`
-    : tab === 'jalur' ? g.jalur.html() : g.tur.html();
+    : tab === 'jalur' ? g.jalur.html() : tab === 'event' && g.seasons.event ? g.seasons.html() : g.tur.html();
   g.ui.modal(`<h2>🎯 Tujuan & Misi</h2><div class="tabs">${T.map(([k, n, c]) => `<button type="button" class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${n}${c ? `<i class="bdg">${c}</i>` : ''}</button>`).join('')}</div>${body}`,
     [{ label: 'Kembali', cls: 'primary', back: true, onClick: () => { g.ui.closeModal(); back && back(); } }]);
   wide(g);
@@ -138,6 +138,7 @@ export function goalsScreen(g, back, tab = null) {
   on('[data-q]', b => { g.ui.onClaim(+b.dataset.q); again(); });
   on('[data-ganti]', () => showRewardedAd(() => { const q = g.quests.reroll(); e.bump('ads'); if (q) g.ui.toast(`🎯 Misi baru: ${q.text}`, 'good'); again('misi'); }, { reason: 'Tukar 1 misi harian', place: 'misi' }));
   on('[data-jalur]', () => { const r = g.jalur.claimAll(); g.ui.toast(`🎁 ${r.slice(0, 4).join(' · ')}${r.length > 4 ? ` +${r.length - 4} lagi` : ''}`, 'good'); again(); });
+  on('[data-musim]', () => { if (g.seasons.claim()) { g.sfx.fanfare(); g.fx.confetti(90); } again(); });
   on('[data-star]', () => { const m = g.tur.claim(); if (m) g.ui.toast(`⭐ Bintang kota! +${rp(m)} & 10 🎟️ · harga jual naik permanen`, 'good'); again('tur'); });
   on('[data-city]', b => {
     if (night) return g.ui.toast('Tutup warung dulu, baru bisa pindah kota', 'warn');

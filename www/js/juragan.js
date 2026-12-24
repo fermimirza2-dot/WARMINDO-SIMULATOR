@@ -306,87 +306,8 @@ function buildRivalCart() {
   return g;
 }
 
-// ---------------------------------------------------------------------
-// 4) EVENT MUSIMAN (kalender asli HP)
-// ---------------------------------------------------------------------
-const RAMADAN = [['2027-02-08', '2027-03-09'], ['2028-01-28', '2028-02-26'], ['2029-01-16', '2029-02-14'], ['2030-01-05', '2030-02-04']];
-export const SEASONS = {
-  tahunbaru: { name: 'Malam Tahun Baru', icon: '🎆', desc: 'Kembang api tengah malam! Pelanggan ramai lewat jam 23.00, tip +20%.', tip: 1.2, late: 1.6, bonusToken: 1 },
-  ramadan:   { name: 'Bulan Ramadan', icon: '🌙', desc: 'Buka puasa (18–19) & sahur (01–03) rame banget. Es teh laris!', early: 1.7, sahur: 1.8, drink: 'esteh' },
-  agustusan: { name: 'Semarak 17-an', icon: '🇮🇩', desc: 'Warga habis lomba, lapar semua. Pelanggan +15%, tip +15%.', spawn: 1.15, tip: 1.15, bonusToken: 1 },
-  hujan:     { name: 'Musim Hujan', icon: '🌧️', desc: 'Sering hujan: mie kuah & kopi lebih laku. Pasang terpal!', rain: 1.6, kuah: 0.65 },
-};
-
-export class Seasons {
-  constructor(game) { this.g = game; this.fwT = 0; this.fw = []; }
-  /** id musim yang aktif hari ini (pakai tanggal HP). Tes: window.__season. */
-  get id() {
-    if (window.__season !== undefined) return window.__season || null;
-    const d = new Date(), m = d.getMonth() + 1, day = d.getDate();
-    const iso = d.toISOString().slice(0, 10);
-    if ((m === 12 && day >= 26) || (m === 1 && day <= 2)) return 'tahunbaru';
-    if (RAMADAN.some(([a, b]) => iso >= a && iso <= b)) return 'ramadan';
-    if (m === 8 && day >= 10 && day <= 20) return 'agustusan';
-    if (m >= 11 || m <= 2) return 'hujan';
-    return null;
-  }
-  get cur() { return this.id ? SEASONS[this.id] : null; }
-  spawnMult(hour) {
-    const s = this.cur; if (!s) return 1;
-    let k = s.spawn || 1;
-    if (s.late && hour >= 23) k *= s.late;
-    if (s.early && hour < 19) k *= s.early;
-    if (s.sahur && hour >= 25) k *= s.sahur;
-    return k;
-  }
-  get tipMult() { const s = this.cur; return s && s.tip || 1; }
-  get rainMult() { const s = this.cur; return s && s.rain || 1; }
-  get kuahBias() { const s = this.cur; return s && s.kuah || null; }
-  newsLine() {
-    const s = this.cur; if (!s) return '';
-    return `<div class="newsItem hot">${s.icon} <b>${s.name}</b> — ${s.desc}</div>`;
-  }
-  /** Bonus token sekali per musim per tahun. */
-  claimBonus() {
-    const s = this.cur, e = this.g.econ; if (!s || !s.bonusToken) return;
-    const key = this.id + new Date().getFullYear();
-    e.seasonsSeen = e.seasonsSeen || [];
-    if (e.seasonsSeen.includes(key)) return;
-    e.seasonsSeen = [...e.seasonsSeen, key].slice(-12);
-    e.tokens += s.bonusToken;
-    this.g.ui.toast(`${s.icon} Bonus ${s.name}: +${s.bonusToken} token!`, 'good');
-  }
-  /** Kembang api tahun baru: jam 23.30–01.00 di langit. */
-  update(dt) {
-    if (this.id !== 'tahunbaru' || this.g.state !== 'playing') return;
-    const h = this.g.clock.hour;
-    if (h < 23.5 || h > 25) return;
-    this.fwT -= dt;
-    if (this.fwT <= 0) { this.fwT = 0.7 + Math.random() * 1.2; this.burst(); }
-    for (let i = this.fw.length - 1; i >= 0; i--) {
-      const f = this.fw[i]; f.t += dt;
-      const p = f.pts.geometry.attributes.position;
-      for (let k = 0; k < f.vel.length; k++) { const v = f.vel[k]; v.y -= 2.5 * dt; p.setXYZ(k, p.getX(k) + v.x * dt, p.getY(k) + v.y * dt, p.getZ(k) + v.z * dt); }
-      p.needsUpdate = true; f.pts.material.opacity = Math.max(0, 1 - f.t / 1.6);
-      if (f.t > 1.6) { this.g.scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); this.fw.splice(i, 1); }
-    }
-  }
-  burst() {
-    const n = 40, pos = new Float32Array(n * 3), vel = [];
-    const cx = -6 + Math.random() * 12, cy = 8 + Math.random() * 3, cz = -6 - Math.random() * 4;
-    for (let i = 0; i < n; i++) {
-      pos.set([cx, cy, cz], i * 3);
-      const a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1), s = 3 + Math.random() * 2;
-      vel.push({ x: Math.sin(b) * Math.cos(a) * s, y: Math.cos(b) * s, z: Math.sin(b) * Math.sin(a) * s });
-    }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const col = ['#ff5a5a', '#ffd84a', '#5ad1ff', '#9cff6b', '#ff7ae6'][Math.floor(Math.random() * 5)];
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: col, size: 0.35, transparent: true, depthWrite: false }));
-    this.g.scene.add(pts); this.fw.push({ pts, vel, t: 0 });
-    if (this.g.sfx.pop) this.g.sfx.pop();
-  }
-  clear() { for (const f of this.fw) { this.g.scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); } this.fw.length = 0; }
-}
+// 4) EVENT MUSIMAN → musim.js (v0.38)
+export { SEASONS, Seasons } from './musim.js';
 
 // ---------------------------------------------------------------------
 // 5) SKILL JURAGAN
@@ -415,6 +336,7 @@ export class Skills {
     const s = this.st; s.xp += n; let up = false;
     while (s.xp >= xpNeed(s.lvl)) { s.xp -= xpNeed(s.lvl); s.lvl += 1; s.pts += 1; up = true; }
     if (up) {
+      this.g.sfx.fanfare(); this.g.fx && this.g.fx.confetti(36);
       this.g.ui.shout(`LEVEL ${s.lvl}! 🎓`, 'purple');
       this.g.ui.toast(`🎓 Juragan naik ke level ${s.lvl}! +1 poin skill (buka lewat jeda ❚❚ / menu)`, 'good');
       this.g.econ.bump('levelUps');

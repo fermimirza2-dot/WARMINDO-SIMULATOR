@@ -35,6 +35,7 @@ export class PaintedBackdrop {
     this.tint = new THREE.Color(1, 1, 1);
     if (window.__noPaintedBg) { this.failed = true; return; }
     const tl = new THREE.TextureLoader();
+    this.tl = tl; this.kota = null;
     tl.load(BG.url, (tex) => { this.tex = tex; this.buildQuad(); }, undefined, () => { this.failed = true; });
   }
 
@@ -52,6 +53,23 @@ export class PaintedBackdrop {
     q.renderOrder = -1000; q.frustumCulled = false; q.visible = false;
     q.userData.dynamic = true; q.name = 'latarLukis';
     this.quad = q; this.g.scene.add(q);
+  }
+
+  /** v0.38: ganti lukisan latar sesuai kota Tur Nusantara (null = kampung asal). Gambar lama dibuang dari memori. */
+  setCity(id) {
+    if (this.failed || this.kota === id || this.wantKota === id || (id && this.bad === id)) return;
+    this.wantKota = id;
+    if (!id) { this.swap(this.tex, null); return; }
+    this.tl.load(`assets/bg/kota_${id}.jpg`, (tex) => {
+      if (this.wantKota !== id) { tex.dispose(); return; }
+      tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter;
+      this.swap(tex, id);
+    }, undefined, () => { this.wantKota = undefined; this.bad = id; });
+  }
+  swap(tex, id) {
+    if (!this.quad) { setTimeout(() => this.swap(tex, id), 300); return; }
+    const m = this.quad.material, old = m.map; m.map = tex; m.needsUpdate = true; this.kota = id; this.wantKota = undefined;
+    if (old && old !== tex) old.dispose();     // unggahan GPU dilepas; gambar asal dimuat ulang otomatis saat dipakai lagi
   }
 
   /** Kumpulkan objek latar & gabungkan bentuknya jadi satu proxy depth. */
@@ -113,7 +131,11 @@ export class PaintedBackdrop {
     const g = this.g;
     const night = !(g.explore && g.explore.active);
     this.setActive(night && !window.__noPaintedBg && this.fits());
+    // v0.38: di lukisan kota, sisa benda 3D kampung (pohon, kabel, tutup got) disembunyikan
+    const hide = this.active && !!this.kota;
+    if (hide !== !!this._hid) { const t = this._town || (this._town = g.scene.getObjectByName('town')); if (t) { if (hide) { this._tv = t.visible; t.visible = false; } else t.visible = this._tv !== false; this._hid = hide; const kb = g.scene.getObjectByName('kabel'); if (kb) kb.visible = !hide; } }
     if (!this.active) return;
+    this.setCity(g.tur && g.tur.city ? g.tur.city.id : null);
     const w = g.world;
     // hemisphere: 1.9 normal malam; hujan meredupkan; kilat menerangi
     let k = Math.min(1.6, Math.max(0.35, w.hemi.intensity / 1.9));
@@ -121,6 +143,7 @@ export class PaintedBackdrop {
     // tint cabang: bandingkan warna langit cabang dengan default (#7f93cc)
     const c = w.hemi.color;
     this.tint.setRGB(Math.min(1.25, c.r / 0.212 * 0.5 + 0.5), Math.min(1.25, c.g / 0.292 * 0.5 + 0.5), Math.min(1.25, c.b / 0.604 * 0.5 + 0.5), THREE.LinearSRGBColorSpace);
+    if (this.kota) this.tint.lerp(this._w || (this._w = new THREE.Color(1, 1, 1)), 0.75);   // lukisan kota sudah punya warnanya sendiri
     this.quad.material.color.copy(this.tint).multiplyScalar(k * 0.9);   // 0.9: selaras dengan kecerahan objek 3D
   }
 }

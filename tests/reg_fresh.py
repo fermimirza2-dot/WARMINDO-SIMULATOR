@@ -5,7 +5,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None, args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
         ctx = await b.new_context(viewport={'width':int(os.environ.get('VW',390)),'height':int(os.environ.get('VH',844))}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        await ctx.add_init_script("window.__noLogin=1;")
+        await ctx.add_init_script("window.__noLogin=1;if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('warmindo-sim-save-v1',JSON.stringify({v:6,money:150000,rating:3.4,day:2,tutorialDone:true,exploreTipSeen:false,life:{served:9}}))}")
         pg = await ctx.new_page()
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type=='error' and errs.append(m.text))
         ev = lambda js: pg.evaluate(js)
@@ -37,7 +37,7 @@ async def main():
         await ev("() => document.querySelector('#modal .mBtn.primary').click()"); await pg.wait_for_timeout(1500)
         print('night', await ev("() => window.__game.state"))
         await ev("() => document.querySelector('#modal .mBtn.primary') && document.querySelector('#modal .mBtn.primary').click()"); await pg.wait_for_timeout(1500)
-        print('tut', await ev("() => [window.__game.state, window.__game.tutorial.active]"))
+        print('malam', await ev("() => [window.__game.state, window.__game.tutorial.active]"))
         await pg.wait_for_timeout(500)
         vn = await ev("() => { const v=window.__game.vendors; return v ? [v.root.visible, v.chars.length] : null }")
         print('vendors malam', vn); assert vn and vn[0] and vn[1] >= 6, 'pedagang harus tampil malam'

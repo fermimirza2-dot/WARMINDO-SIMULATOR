@@ -92,7 +92,7 @@ export class Gacha {
         setTimeout(() => {               // kapsul jatuh setelah animasi singkat
           last = this.spin();
           if (!last) return render();
-          if (last.item.rarity === 'legendaris') { g.sfx.viral(); g.ui.shout('LEGENDARIS! ✨', 'purple'); }
+          if (last.item.rarity === 'legendaris') { g.sfx.viral(); g.ui.shout('LEGENDARIS! ✨', 'purple'); g.fx && g.fx.confetti(80); }
           else g.sfx.good();
           g.checkAch();
           render(true);

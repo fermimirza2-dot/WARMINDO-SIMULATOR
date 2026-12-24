@@ -201,6 +201,15 @@ export class SoundFX {
     this.noiseBurst(1.6, 1100, 0.22);
     [392, 523, 659].forEach((f, k) => this.tone(f, 0.6, { type: 'sawtooth', vol: 0.03, delay: 0.1 + k * 0.05, slideTo: f * 1.3 }));
   }
+  // ---------- v0.38 ----------
+  coin(i = 0) { this.tone(1320 + (i % 6) * 110, 0.07, { type: 'triangle', vol: 0.07 }); }
+  /** Bintang ulasan: nada naik per bintang, akhir berkilau bila 5. */
+  stars(n) { const N = [523, 587, 659, 784, 1046]; for (let i = 0; i < n; i++) this.tone(N[i], 0.16, { type: 'triangle', vol: 0.11, delay: i * 0.07 }); if (n === 5) { this.tone(1568, 0.5, { vol: 0.09, delay: 0.38 }); this.tone(2093, 0.6, { vol: 0.06, delay: 0.44 }); } }
+  /** Beruntun: makin panjang makin tinggi. */
+  combo(n) { const f = 440 * Math.pow(2, Math.min(12, n) / 12); this.tone(f, 0.1, { type: 'square', vol: 0.06 }); this.tone(f * 1.5, 0.18, { type: 'square', vol: 0.06, delay: 0.08 }); }
+  comboLost() { this.tone(330, 0.14, { type: 'triangle', vol: 0.1, slideTo: 247 }); this.tone(220, 0.22, { type: 'triangle', vol: 0.1, delay: 0.12, slideTo: 165 }); }
+  fanfare() { [[523, 0], [523, 0.12], [523, 0.24], [698, 0.36], [880, 0.52], [1046, 0.68]].forEach(([f, d]) => { this.tone(f, 0.26, { type: 'square', vol: 0.06, delay: d }); this.tone(f / 2, 0.26, { type: 'triangle', vol: 0.09, delay: d }); }); }
+  tick() { this.tone(1900, 0.025, { type: 'square', vol: 0.03 }); }
   achieve() { [659, 784, 988, 1319].forEach((f, k) => this.tone(f, 0.22, { type: 'triangle', vol: 0.12, delay: k * 0.08 })); }
   wifi() { this.tone(880, 0.08, { vol: 0.1 }); this.tone(1175, 0.08, { vol: 0.1, delay: 0.09 }); this.tone(1568, 0.15, { vol: 0.1, delay: 0.18 }); }
 

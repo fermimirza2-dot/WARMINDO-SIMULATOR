@@ -251,12 +251,14 @@ export const UNLOCK = {
   events: 2,      // gas habis, pengamen, mati lampu
   online: 3,      // pesanan ojol online
   bon: 4,         // pelanggan ngutang
+  qris: 5,        // v0.38: bukti QRIS (dulu sejak malam pertama)
   // razia: NIGHT.raziaFromDay
 };
 export const UNLOCK_NEWS = {
   2: '🆕 Mulai malam ini: <b>kejadian tak terduga</b> — gas habis, pengamen, mati lampu. Tetap tenang!',
   3: '🆕 Mulai malam ini: <b>📱 pesanan online</b> dari aplikasi ojol. Terima, masak, serahkan ke driver.',
   4: '🆕 Mulai malam ini: <b>📒 pelanggan ngutang</b>. Boleh dikasih bon, tapi tagih besok paginya!',
+  5: '🆕 Mulai malam ini: <b>pembayaran QRIS</b>. Cocokkan nama, jumlah & waktunya — ada yang palsu!',
 };
 
 // v0.16: kualitas grafis (dipilih di menu Jeda; disimpan di localStorage 'warmindo-gfx')
@@ -315,6 +317,15 @@ export const BRANCH_MIX = {
 export const ENDING = { omzet: 6000000, minDays: 5, tokens: 20, challengeBase: 50000, challengeStep: 15000 };
 
 export const QUESTS_PER_DAY = 3;
+// v0.38: misi 3 malam pertama dipilih khusus (mudah → menantang) supaya upgrade pertama cepat terbeli
+export const STARTER_QUESTS = {
+  1: [['layani', 6, 25000], ['sempurna', 3, 15000], ['goreng', 3, 8000]],
+  2: [['sempurna', 6, 20000], ['esteh', 4, 12000], ['bersih', 3, 10000]],
+  3: [['layani', 18, 30000], ['aldente', 6, 18000], ['tip', 10000, 12000]],
+};
+export const NIGHT_SPEED = { 1: 1.6, 2: 1.25 };   // malam awal lebih singkat (±4,5 & 5,5 menit)
+// v0.38: beruntun sajian ≥4★ oleh pemain → tip tambahan
+export const COMBO = { from: 3, tip: 0.015, max: 8 };
 
 // ---------- Tahap 7: Iklan berhadiah ----------
 export const ADS = {
@@ -426,6 +437,22 @@ export const SKINS = {
   batik: { id: 'batik', name: 'Batik Sogan', desc: 'Gerobak cokelat sogan, lampu kuning tembaga.', price: 0, reward: 'Hadiah tingkat 20 Jalur Juragan', icon: '🟤', hdTint: '#c08a5a',
     body: '#7a4a26', bodyDark: '#4a2a14', trim: '#e8c07a', roof: '#5a3018', pole: '#d8b48a', tarp: '#6a3c1c',
     bulb: '#ffb45a', bulbMesh: '#ffe0a8', bulbIntensity: 20, banner: 'klasik', swatch: ['#7a4a26', '#e8c07a', '#4a2a14'] },
+  // v0.38: tema hadiah event musiman (tidak dijual)
+  kembang: { id: 'kembang', name: 'Kembang Api', desc: 'Gerobak ungu malam, lampu keemasan.', price: 0, reward: 'Hadiah event Tahun Baru', icon: '🎆', hdTint: '#b9a4ff',
+    body: '#7a4a26', bodyDark: '#4a2a14', trim: '#e8c07a', roof: '#5a3018', pole: '#d8b48a', tarp: '#6a3c1c',
+    bulb: '#ffe08a', bulbMesh: '#ffe0a8', bulbIntensity: 20, banner: 'klasik', swatch: ['#6a55c8', '#ffd84a', '#ff7ae6'] },
+  imlek: { id: 'imlek', name: 'Lampion Merah', desc: 'Merah menyala dengan lampu lampion.', price: 0, reward: 'Hadiah event Imlek', icon: '🏮', hdTint: '#ff7a62',
+    body: '#7a4a26', bodyDark: '#4a2a14', trim: '#e8c07a', roof: '#5a3018', pole: '#d8b48a', tarp: '#6a3c1c',
+    bulb: '#ff9a4a', bulbMesh: '#ffe0a8', bulbIntensity: 20, banner: 'klasik', swatch: ['#c81e18', '#ffcf3a', '#8a0f0a'] },
+  ramadan: { id: 'ramadan', name: 'Malam Ramadan', desc: 'Hijau teduh, lampu lentera hangat.', price: 0, reward: 'Hadiah event Ramadan', icon: '🌙', hdTint: '#a8d8a8',
+    body: '#7a4a26', bodyDark: '#4a2a14', trim: '#e8c07a', roof: '#5a3018', pole: '#d8b48a', tarp: '#6a3c1c',
+    bulb: '#ffd06a', bulbMesh: '#ffe0a8', bulbIntensity: 20, banner: 'klasik', swatch: ['#14603a', '#ffd84a', '#f4f1dc'] },
+  lebaran: { id: 'lebaran', name: 'Ketupat Lebaran', desc: 'Hijau ketupat muda, lampu terang.', price: 0, reward: 'Hadiah event Lebaran', icon: '🕌', hdTint: '#d2f0a0',
+    body: '#7a4a26', bodyDark: '#4a2a14', trim: '#e8c07a', roof: '#5a3018', pole: '#d8b48a', tarp: '#6a3c1c',
+    bulb: '#fff0b8', bulbMesh: '#ffe0a8', bulbIntensity: 20, banner: 'klasik', swatch: ['#7cc242', '#ffd84a', '#2f9a5a'] },
+  merdeka: { id: 'merdeka', name: 'Merah Putih', desc: 'Merah putih semarak 17-an.', price: 0, reward: 'Hadiah event 17 Agustus', icon: '🇮🇩', hdTint: '#ffb0a8',
+    body: '#7a4a26', bodyDark: '#4a2a14', trim: '#e8c07a', roof: '#5a3018', pole: '#d8b48a', tarp: '#6a3c1c',
+    bulb: '#fff4e8', bulbMesh: '#ffe0a8', bulbIntensity: 20, banner: 'klasik', swatch: ['#e01b1b', '#ffffff', '#b01010'] },
 };
 
 // =====================================================================

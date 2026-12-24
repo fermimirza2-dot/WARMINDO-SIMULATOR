@@ -44,7 +44,9 @@ export class UI {
 
   // ---------------- HUD atas ----------------
   updateHUD(econ, clock) {
-    const m = rp(econ.money);
+    // v0.38: angka saldo bergulir halus menuju nilai sebenarnya
+    if (this._mv === undefined || Math.abs(econ.money - this._mv) < 200) this._mv = econ.money; else this._mv += (econ.money - this._mv) * 0.16;
+    const m = rp(Math.round(this._mv));
     if (this.el.money._t !== m) { setText(this.el.money, m); this.el.money.classList.toggle('neg', econ.money < 0); }
     setText(this.el.clock, clock.label);
     setText(this.el.day, `Hari ${econ.day}`);
@@ -117,8 +119,33 @@ export class UI {
           ${q.claimed ? '<span class="qOk">✓</span>' : `<button type="button" class="qClaim" data-q="${i}" ${done ? '' : 'disabled'}>Klaim</button>`}
         </div>`;
       }).join('') : '<p class="qEmpty">Misi muncul saat warung buka.</p>');
+    this.renderTarget(qs);
     this.el.questPanel.querySelector('.qClose').onclick = () => this.toggleQuests(false);
     this.el.questPanel.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => this.onClaim && this.onClaim(+b.dataset.q)));
+  }
+
+  /** v0.38: satu misi yang paling dekat selesai selalu terlihat; tekan untuk klaim / buka daftar. */
+  renderTarget(qs) {
+    if (!this.tgt) { this.tgt = document.createElement('button'); this.tgt.type = 'button'; this.tgt.id = 'tgtChip'; document.getElementById('app').appendChild(this.tgt); }
+    const L = qs.list, ready = L.findIndex(q => !q.claimed && q.progress >= q.target);
+    const q = ready >= 0 ? L[ready] : L.filter(x => !x.claimed).sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
+    this.tgt.hidden = !q; if (!q) return;
+    this.tgt.className = ready >= 0 ? 'ready' : '';
+    this.tgt.innerHTML = ready >= 0 ? `<b>🎁 ${q.text}</b><small>Tekan untuk ambil ${rp(q.reward)}</small>`
+      : `<b>${q.icon} ${q.text}</b><span class="meter"><i style="width:${Math.min(100, q.progress / q.target * 100).toFixed(0)}%"></i></span><small>${QuestSystem.progressText(q)}</small>`;
+    this.tgt.onclick = () => (ready >= 0 ? this.onClaim && this.onClaim(ready) : this.toggleQuests(true));
+  }
+  /** v0.38: kata besar singkat di titik layar. */
+  pop(text, x, y) {
+    const d = this.popEl || (this.popEl = document.getElementById('app').appendChild(document.createElement('div')));
+    d.className = 'popTxt'; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.animation = 'none'; void d.offsetWidth; d.style.animation = '';
+  }
+  /** v0.38: lencana beruntun. */
+  setCombo(n, bonus) {
+    if (!this.cmb) { this.cmb = document.createElement('div'); this.cmb.id = 'combo'; document.getElementById('app').appendChild(this.cmb); }
+    const c = this.cmb; if (n < 2) { c.className = ''; return; }
+    c.innerHTML = `<b>${n}×</b><span>BERUNTUN${bonus ? `<small>tip +${bonus}%</small>` : ''}</span>`;
+    c.className = ''; void c.offsetWidth; c.className = 'on' + (n >= 8 ? ' hot' : '');
   }
 
   /** Lencana cabang di HUD, mis. "🏠🎓🚉 Depan Stasiun". */

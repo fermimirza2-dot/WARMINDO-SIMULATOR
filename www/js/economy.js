@@ -49,6 +49,7 @@ export class Economy {
     // v0.24
     this.priceLevel = 0; this.featured = null; this.regulars = {}; this.rival = null; this.skills = null; this.hints = []; this.seasonsSeen = [];
     this.tour = null; this.jalur = null; this.setoranAt = 0;   // v0.37
+    this.musim = null;   // v0.38
     this.resetDayStats();
   }
 
@@ -173,6 +174,7 @@ export class Economy {
         skills: this.skills || null, hints: this.hints || [], seasonsSeen: this.seasonsSeen || [],
         stock: this.stock, bon: this.bon, exploreTipSeen: this.exploreTipSeen, history: this.history || [], tipsSeen: this.tipsSeen || [], branchSince: this.branchSince || 1, ended: !!this.ended, endDay: this.endDay || 0, streak: this.streak || 0, bestStreak: this.bestStreak || 0,
         tour: this.tour || null, jalur: this.jalur || null, setoranAt: this.setoranAt || 0,   // v0.37
+        musim: this.musim || null,   // v0.38
       }));
       return true;
     } catch (e) { return false; /* penyimpanan tidak tersedia */ }
@@ -230,6 +232,7 @@ export class Economy {
       if (d.tour && Array.isArray(d.tour.stars)) this.tour = { city: -1, khas: 0, five: 0, done: false, ...d.tour, stars: CITIES.map((_, i) => Math.max(0, Math.floor(+d.tour.stars[i] || 0))) };
       if (this.tour && !(this.tour.city >= -1 && this.tour.city < CITIES.length)) this.tour.city = -1;
       if (d.jalur && typeof d.jalur.pts === 'number' && Array.isArray(d.jalur.list)) this.jalur = d.jalur;
+      if (d.musim && Array.isArray(d.musim.p)) this.musim = d.musim;   // v0.38
       this.setoranAt = typeof d.setoranAt === 'number' ? d.setoranAt : 0;
       if (Array.isArray(d.bon)) this.bon = d.bon.filter(b => b && typeof b.amount === 'number').slice(0, 20);
       this.ratingStart = this.rating;

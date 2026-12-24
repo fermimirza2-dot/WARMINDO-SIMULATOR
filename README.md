@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.37.0
+# Warmindo Simulator 2.5D — v0.38.0
+
+> v0.38.0 (rasa & suasana): **malam pertama** langsung memasak (1 ketukan; absen, koran & jalan-jalan mulai hari ke-2), tutorial 2 pelanggan tanpa bisa gagal, QRIS mulai malam ke-5, misi awal terpilih (`STARTER_QUESTS`). **Efek** `fx.js` (koin, bintang, konfeti), beruntun `COMBO`, papan target. **Event** `musim.js` (Tahun Baru, Imlek, Ramadan, Lebaran, 17-an: dekorasi, misi, tema). **Latar 6 kota** `assets/bg/kota_*.jpg` dari `scripts/render-kota.py` (Blender) + `post-latar.py`. Tes: `tests/reg_v38.py`.
 
 > v0.37.0 (mudah dipakai & main jangka panjang): `menus.js` — menu awal 1 tombol besar + ubin, menu Jeda ringkas, satu layar **⚙️ Pengaturan**, Toko bertab + **Saran** (`goals.js`). HUD saldo tidak lagi tertutup. Isi baru: **🗺️ Tur Nusantara** (`tur.js`, 6 kota setelah tamat, berulang tanpa batas), **🏅 Jalur Juragan** gratis 28 hari + misi mingguan (`jalur.js`), **📥 Setoran cabang** saat game ditutup (`setoran.js`). Iklan (`ads.js`): 5 penempatan opsional, jatah harian `ADS.caps`, izin UMP sebelum iklan pertama, hadiah setelah iklan ditutup. Field save baru: `tour`, `jalur`, `setoranAt`. Tes: `tests/reg_v37.py`.
 

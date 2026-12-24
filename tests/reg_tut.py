@@ -11,34 +11,25 @@ async def main():
         await pg.goto('http://localhost:8765/www/index.html'); await pg.wait_for_selector('#modal.show .mBtn', timeout=25000); await pg.wait_for_timeout(1200)
         await pg.evaluate("() => { try{localStorage.clear()}catch(e){} }"); await pg.reload(); await pg.wait_for_timeout(1500)
         await pg.tap('.mBtn.primary'); await pg.wait_for_timeout(500)   # menu
-        await pg.tap('.mBtn.primary'); await pg.wait_for_timeout(500)   # news
+        assert await pg.evaluate("() => window.__game.state==='playing' && window.__game.tutorial.active"), 'pemain baru harus langsung masak'
         await pg.evaluate("() => { window.__game.timeScale = 2 }")
         step = lambda: pg.evaluate("() => window.__game.tutorial.active ? window.__game.tutorial.step : 'done'")
         shots = 0
-        for i in range(80):
-            st = await step()
-            if st == 'done': break
-            if st == 1 and await pg.is_visible('#btnKompor'):
-                if shots == 0: await pg.screenshot(path='/tmp/warmindo-qa-tu1.png'); shots = 1
-                await pg.tap('#btnKompor')
-            elif st == 2 and await pg.is_visible('[data-b="0"][data-n="goreng"]'):
-                await pg.tap('[data-b="0"][data-n="goreng"]')
-            elif st == 3 and await pg.is_visible('[data-lift="0"]'):
-                t = await pg.evaluate("() => window.__game.kitchen.burners[0].t")
-                if shots == 1: await pg.screenshot(path='/tmp/warmindo-qa-tu2.png'); shots = 2
-                if t >= 0.5: await pg.tap('[data-lift="0"]')
-            elif st == 4 and await pg.is_visible('#btnSaji'):
-                if shots == 2: await pg.screenshot(path='/tmp/warmindo-qa-tu3.png'); shots = 3
-                await pg.tap('#btnSaji')
-            elif st == 6 and await pg.is_visible('#tutMoney'):
-                if shots == 3: await pg.screenshot(path='/tmp/warmindo-qa-tu4.png'); shots = 4
-                await pg.locator('#tutMoney').tap(force=True)
+        for i in range(200):
+            st = await pg.evaluate("() => window.__game.tutorial.stepId")
+            if not st: break
+            if 'lift' in st:
+                if shots == 0:   # terlalu cepat: ditolak halus, mie tidak gagal
+                    shots = 1; await pg.evaluate("() => window.__game.tutorial.targetEl.click()"); assert await pg.evaluate("() => window.__game.kitchen.burners[0].busy && !window.__game.kitchen.tray.noodle")
+                if await pg.evaluate("() => { const k=window.__game.kitchen; return k.burners[0].t > k.zone().greenStart+.02 }"): await pg.evaluate("() => window.__game.tutorial.targetEl?.click()")
+            else: await pg.evaluate("() => window.__game.tutorial.targetEl?.click()")
             await pg.wait_for_timeout(300)
         print('final step', await step(), 'loop i', i)
         print(await pg.evaluate("() => JSON.stringify({done: window.__game.econ.tutorialDone, money: window.__game.econ.money, served: window.__game.econ.life.served, perfect: window.__game.econ.life.perfect, quests: window.__game.quests.list.map(q=>q.text+' '+q.progress+'/'+q.target)})"))
+        assert await pg.evaluate("() => { const e=window.__game.econ; return e.tutorialDone && e.life.served>=1 && e.quests.list[0].tid==='layani' }")
         await pg.wait_for_timeout(800)
         await pg.tap('#btnQuest'); await pg.wait_for_timeout(400)
         await pg.screenshot(path='/tmp/warmindo-qa-tu5.png')
-        print(errs or 'no errors')
+        print(errs or 'no errors'); assert not errs
         await b.close()
 asyncio.run(main())

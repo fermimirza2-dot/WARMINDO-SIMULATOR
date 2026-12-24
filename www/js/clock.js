@@ -7,14 +7,14 @@ import { TIME } from './config.js';
 export class GameClock {
   constructor() { this.reset(); }
 
-  reset() { this.hour = TIME.startHour; this.closed = false; }
+  reset() { this.hour = TIME.startHour; this.closed = false; this.rate = 1; }
 
   /** Kecepatan: berapa jam game per detik nyata. */
   get speed() { return (TIME.endHour - TIME.startHour) / TIME.realSecondsPerShift; }
 
   update(dt) {
     if (this.closed) return;
-    this.hour += dt * this.speed;
+    this.hour += dt * this.speed * this.rate;
     if (this.hour >= TIME.endHour) { this.hour = TIME.endHour; this.closed = true; }
   }
 

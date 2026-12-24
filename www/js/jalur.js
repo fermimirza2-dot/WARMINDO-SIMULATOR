@@ -61,6 +61,7 @@ export class Jalur {
       m.p = Math.min(t.n, m.p + (t.add(d) || 0));
       if (m.p >= t.n) this.g.ui.toast(`📅 Misi mingguan selesai: ${t.text(t.n)}`, 'good');
     }
+    if ((ev === 'night' || ev === 'minigame') && this.g.seasons) this.g.seasons.onEvent(ev, d);   // v0.38
     if (ev === 'quest') this.add(JALUR.ptsQuest);
     if (ev === 'night') this.add(JALUR.ptsNight);
     if (ev === 'login') this.add(JALUR.ptsLogin);
@@ -89,7 +90,7 @@ export class Jalur {
     const j = this.st, out = [];
     for (const m of j.list) if (!m.ok && m.p >= this.tpl(m.id).n) { m.ok = true; this.add(JALUR.ptsWeek); this.g.econ.tokens += 3; out.push('3 🎟️'); }
     while (j.got < this.level) { const t = j.got + 1; out.push(this.label(t)); this.give(t); j.got = t; }
-    if (out.length) { this.g.econ.bump('jalurMax', Math.max(0, j.got - (this.g.econ.life.jalurMax || 0))); this.g.econ.save(); track('jalur_claim', { tier: j.got, n: out.length }); this.g.sfx.cash(); haptic('money'); this.g.checkAch(); }
+    if (out.length) { this.g.econ.bump('jalurMax', Math.max(0, j.got - (this.g.econ.life.jalurMax || 0))); this.g.econ.save(); track('jalur_claim', { tier: j.got, n: out.length }); this.g.sfx.cash(); haptic('money'); this.g.fx.confetti(30); this.g.checkAch(); }
     return out;
   }
 

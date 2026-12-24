@@ -36,7 +36,9 @@ import { showRewardedAd, setAdHooks, adLeft } from './ads.js';
 import { startMenu, pauseMenu, goalsScreen, shopHTML } from './menus.js';   // v0.37
 import { Tur } from './tur.js';
 import { Jalur } from './jalur.js';
-import { goalCard, nextGoal } from './goals.js';
+import { goalCard, nextGoal, recommend } from './goals.js';
+import { Fx } from './fx.js';   // v0.38
+import { COMBO, NIGHT_SPEED, UNLOCK } from './config.js';
 import { ADS, PRESTIGE, BRANCHES, omzetFor, BRANCH_MIX, ARCHETYPES } from './config.js';
 import { WeeklyEvent } from './weekly.js';
 import { track, summaryText } from './analytics.js';
@@ -182,13 +184,15 @@ export class Game {
     this.ui.onAchSound = () => { this.sfx.achieve(); haptic('achieve'); };
     this.ui.onCtx = (kind, arg) => this.ctxAction(kind, arg);
 
+    this.fx = new Fx(this); this.combo = 0;   // v0.38
+    this.trackTut = (step) => track('tutorial_end', { step });
     // ----- Tahap 7: tutorial, misi harian, iklan berhadiah -----
     this.tutorial = new Tutorial(this);
     this.quests = new QuestSystem(this.econ);
     this.quests.onChange = () => this.ui.renderQuests(this.quests);
     // ----- Tahap 8: absen, gacha, kritikus, tema -----
     this.tur = new Tur(this); this.jalur = new Jalur(this);   // v0.37
-    this.quests.tap = (ev, d) => { this.tur.onEvent(ev, d); this.jalur.onEvent(ev, d); };
+    this.quests.tap = (ev, d) => { this.tur.onEvent(ev, d); this.jalur.onEvent(ev, d); this.seasons && this.seasons.onEvent(ev, d); };
     this.login = new LoginCalendar(this);
     this.gacha = new Gacha(this);
     this.critic = new CriticSystem(this);
@@ -204,7 +208,12 @@ export class Game {
       const r = this.quests.claim(i);
       if (r) { this.sfx.cash(); haptic('money'); this.econ.bump('quests'); this.jalur.onEvent('quest'); this.ui.shout(`+${rp(r)}`); this.checkAch(); }
     };
-    this.kitchen.onLift = (q) => { if (q === 'pas') this.quests.track('aldente'); };
+    this.kitchen.onLift = (q) => {
+      if (q !== 'pas') return;
+      this.quests.track('aldente');
+      const s = document.getElementById('sheet').getBoundingClientRect();   // v0.38
+      if (s.width) { this.fx.burst(s.left + s.width / 2, s.top + s.height * 0.45, 18, ['#ffffff', '#ffe37a', '#9cff6b']); this.ui.pop('PAS! 👌', s.left + s.width / 2, s.top + s.height * 0.3); }
+    };
     // selama iklan: jeda game & bisukan audio
     setAdHooks({
       onStart: () => { this.adResume = this.state; if (this.playing) this.state = 'ad'; this.sfx.suspend(); },
@@ -306,13 +315,15 @@ export class Game {
     // Portrait: pastikan lebar dunia ~10 unit terlihat; landscape (v0.15): tinggi ~8.4 unit, lebih lega
     const land = aspect > 1.2;
     // v0.27: sedikit zoom out (orang tidak terlalu besar) — latar lukisan dirender 26 × 21 unit
-    const viewH = land ? 10.2 : Math.max(7.8, 8.2 / aspect);
+    // v0.38: di kota Tur Nusantara kamera sedikit lebih lebar & tinggi supaya bangunan khas terlihat utuh
+    const kota = land && this.tur && this.tur.city && !(this.explore && this.explore.active);
+    const viewH = kota ? Math.max(10.2, Math.min(10.9, 25.6 / aspect)) : land ? 10.2 : Math.max(7.8, 8.2 / aspect);
     const viewW = viewH * aspect;
     Object.assign(this.camera, { left: -viewW / 2, right: viewW / 2, top: viewH / 2, bottom: -viewH / 2 });
     // geser fokus sedikit agar warung berada di antara HUD atas & tombol bawah
     const shift = aspect < 0.75 ? viewH * 0.03 : land ? -viewH * 0.07 : 0;
     const target = this._camT || (this._camT = new THREE.Vector3());
-    target.copy(CAM_TARGET); target.y -= shift;
+    target.copy(CAM_TARGET); target.y -= shift; if (kota) target.y += 0.9;
     this.camera.position.copy(target).addScaledVector(CAM_DIR, 30);
     this.camera.lookAt(target);
     this.camera.updateProjectionMatrix();
@@ -477,7 +488,11 @@ export class Game {
   get exploreEnabled() { return !!this.explore && !window.__noExplore; }   // v0.14: hari pertama pun mulai di kamar kos
 
   /** Hari berikutnya: pagi jelajah kota, atau langsung shift malam (mode lama). */
+  /** v0.38: pemain benar-benar baru → langsung masak, tanpa absen/koran/jalan-jalan dulu. */
+  get firstNight() { const e = this.econ; return !e.tutorialDone && e.day === 1 && e.life.served === 0; }
+
   nextDay() {
+    if (this.firstNight) return this.startDay();
     if (this.exploreEnabled) this.explore.start();
     else this.startDay();
   }
@@ -544,6 +559,11 @@ export class Game {
     const price = orderPrice(c.order) * this.econ.priceMult * (1 + this.bonus.price) * this.weekly.priceMult * this.pricing.priceMult;   // v0.19 festival · v0.24 atur harga
     const amount = Math.round(price * (0.5 + 0.5 * score) / 500) * 500;
     c.payout = { amount, tip: this.tipFor(c, stars, score, patienceK), stars, perfect: stars === 5 };
+    if (!staffServe) {   // v0.38: beruntun ≥4★
+      this.setCombo(stars >= 4 ? this.combo + 1 : 0);
+      if (this.combo >= COMBO.from) c.payout.tip += Math.round(amount * COMBO.tip * Math.min(COMBO.max, this.combo) / 100) * 100;
+    }
+    const sp = this.screenPos(c.char.group.position, 2.5); this.fx.stars(sp.x, sp.y, stars); if (!staffServe) this.sfx.stars(stars);
     // v0.24: langganan hafal pesanan, XP skill, adu laris vs saingan
     if (c.regular) { c.regScore = score; if (c.biasa && score >= REGULAR.minScore) c.payout.tip += REGULAR.rememberTip; }
     if (!this.tutorial.active) this.skills.addXp(stars === 5 ? 2 : 1);
@@ -572,7 +592,7 @@ export class Game {
       this.sfx.pop();
       if (notes.length) this.ui.toast(`🧑‍💼 Meja ${c.seat + 1}: ${notes[0]}`, 'warn');
     }
-    else if (notes.length === 0) { this.sfx.good(); this.ui.toast('Mantap, sesuai pesanan! 👍', 'good'); }
+    else if (notes.length === 0) { if (this.econ.day <= 2) this.ui.toast('Mantap, sesuai pesanan! 👍', 'good'); }   // v0.38: bintang & nada sudah cukup
     else { this.sfx.bad(); this.ui.toast(notes.slice(0, 2).join(' · '), 'warn'); }
 
     if (!staffServe || this.selected === c) {
@@ -580,6 +600,15 @@ export class Game {
       this.ui.showOrder(null);
       this.autoSelectNext();
     }
+  }
+
+  /** v0.38: beruntun sajian bagus. */
+  setCombo(n) {
+    const was = this.combo; this.combo = n;
+    if (n > (this.econ.life.comboBest || 0)) this.econ.life.comboBest = n;
+    this.ui.setCombo(n, n >= COMBO.from ? (COMBO.tip * 100 * Math.min(COMBO.max, n)).toFixed(0) : 0);
+    if (n >= 2) this.sfx.combo(n); else if (was >= COMBO.from && this.playing) this.sfx.comboLost();
+    if (n && n % 10 === 0) { this.ui.shout(`${n}× BERUNTUN! 🔥`); this.fx.confetti(40); }
   }
 
   /** Mbak Koki selesai memasak untuk c. */
@@ -760,6 +789,7 @@ export class Game {
     if (c.type === 'kritikus') this.critic.onLeft(c);
     this.econ.addReview(fromQueue ? 2.5 : 1);   // v0.35: pergi dari antrean lebih ringan (belum dilayani sama sekali)
     this.econ.stats.lost++;
+    if (!fromQueue && this.combo) this.setCombo(0);
     this.sfx.angry();
     this.ui.floatAt(c.char.group.position.clone().setY(2.2), fromQueue ? 'Kelamaan antre!' : 'Kabur! ★−', 'bad', this.camera, this.w, this.h);
     if (this.selected === c) { this.selected = null; this.ui.showOrder(null); this.autoSelectNext(c); }
@@ -785,7 +815,7 @@ export class Game {
     }
     // v0.9: ngutang → catat di Buku Bon (game dijeda seperti cek QRIS)
     if (this.state === 'playing' && this.night.maybeBon(c, () => { this.collect(c); this.customers.finishPay(c); })) return false;
-    if (c.type !== 'misterius' && Math.random() < EVENTS.qrisChance) {
+    if (c.type !== 'misterius' && this.econ.day >= UNLOCK.qris && Math.random() < EVENTS.qrisChance) {
       // satu bukti QRIS per layar; yang lain antre
       if (this.state === 'qris') this.qrisQueue.push(c); else this.openQris(c);
       return false;
@@ -856,9 +886,9 @@ export class Game {
     this.sfx.cash();
     if (c.type === 'misterius' && p.tip) { this.ui.shout('Tip 5x lipat ✨', 'purple'); }
     const pos = c.char.group.position.clone().setY(2.1);
+    if (p.amount) { const q = this.screenPos(c.char.group.position, 1.6); this.fx.coins(q.x, q.y, Math.max(3, Math.min(9, p.amount / 5000))); }
     if (p.amount) this.ui.floatAt(pos, '+' + rp(p.amount), 'money', this.camera, this.w, this.h);
     if (p.tip) setTimeout(() => this.ui.floatAt(pos.clone().setY(2.6), `Tip +${rp(p.tip)}`, 'tip', this.camera, this.w, this.h), 300);
-    setTimeout(() => this.ui.floatAt(pos.clone().setY(1.6), '★'.repeat(p.stars), 'stars', this.camera, this.w, this.h), 150);
   }
 
   // =================================================================
@@ -1046,6 +1076,7 @@ export class Game {
         // bonus: bahan pertama untuk menu/alat baru (1 pak gratis)
         for (const [sid, st] of Object.entries(STOCK.items)) if (st.needs === it.id) this.econ.stock[sid] = (this.econ.stock[sid] || 0) + st.pack;
         this.econ.save();
+        const br = b.getBoundingClientRect(); this.fx.burst(br.left + br.width / 2, br.top + br.height / 2, 20);
         this.sfx.cash(); track('shop_buy', { id: it.id, day: this.econ.day });
         this.applyUpgrades();
         this.ui.toast(`${it.icon} ${it.name} terpasang!`, 'good');
@@ -1090,7 +1121,7 @@ export class Game {
   // =================================================================
   showStartMenu() {
     // Absen harian: cek tanggal sistem sekali tiap game dibuka / hari baru
-    if (this.login.isDue() && !this.loginShownFor && !window.__noLogin) { // __noLogin: hook untuk tes otomatis
+    if (this.login.isDue() && !this.firstNight && !this.loginShownFor && !window.__noLogin) { // __noLogin: hook untuk tes otomatis
       this.loginShownFor = true;
       this.state = 'menu';
       return this.login.show(() => { this.refreshBonuses(); this.showStartMenu(); });
@@ -1172,7 +1203,7 @@ export class Game {
     this.applyUpgrades();
     this.checkAch();
     const b = branchInfo(this.econ);
-    this.sfx.viral(); haptic('achieve');
+    this.sfx.fanfare(); haptic('achieve'); this.fx.confetti(90);
     this.ui.shout(`${b.icon} CABANG BARU!`);
     this.ui.modal(`<h2>${b.icon} ${b.name}</h2>
       <p class="lead">Selamat! ${this.econ.warungName} resmi buka cabang. Harga jual semua menu sekarang <b>+${Math.round(this.econ.branch * PRESTIGE.priceBonus * 100)}%</b>.</p>`, [
@@ -1193,7 +1224,9 @@ export class Game {
     if (this.explore && this.explore.active) this.explore.end();
     this.customers.clearAll();
     this.kitchen.reset();
-    this.clock.reset();
+    this.clock.reset(); this.clock.rate = NIGHT_SPEED[this.econ.day] || 1;
+    if (!this.econ.tutorialDone && !this.firstNight) this.econ.tutorialDone = true;   // v0.38: keluar di tengah tutorial tidak mengunci fitur
+    this.setCombo(0); this.resize();
     this.econ.resetDayStats();
     this.events.reset();
     this.weather.reset();
@@ -1221,6 +1254,10 @@ export class Game {
     this.selected = null; this.ui.showOrder(null);
     this.quests.ensureForDay(this.econ.day);           // 3 misi baru tiap hari
     this.ui.renderQuests(this.quests);
+    if (this.firstNight) {
+      this.econ.stock = { ...STOCK.starter }; this.spoiled = {}; market.cabaiMult = 1;
+      return this.openWarung();
+    }
     this.showNews();
   }
 
@@ -1399,6 +1436,7 @@ export class Game {
     const net = income - s.cost - (s.grosir || 0) - other - s.wage;
     const dRating = e.rating - e.ratingStart;
     if (market.cabaiMult > 1 && net > 0) e.bump('cabaiProfit');
+    this.prevBest = e.life.bestNet || 0;
     e.life.bestNet = Math.max(e.life.bestNet || 0, net);
     const rivalHTML = this.rival.endNight();   // v0.24: sebelum closeDay (hari belum bertambah) & sebelum cek gelar
     this.checkAch();
@@ -1410,7 +1448,8 @@ export class Game {
     track('shift_end', { day: dayDone, served: s.served || 0, lost: s.lost || 0, net_k: Math.round(net / 1000), rating: Math.round(e.rating * 10) / 10 });
     const challengeHTML = evaluateChallenge(e, s, net, dayDone) + rivalHTML;   // v0.19: Mode Juragan · v0.24 saingan
     this.seasons.clear();
-    let doubled = false;
+    let doubled = false, fresh = true;
+    const best = net > 0 && dayDone > 1 && net >= (e.life.bestNet || 0) && this.prevBest !== undefined && net > this.prevBest;
 
     const render = () => {
       const buttons = [];
@@ -1425,7 +1464,10 @@ export class Game {
       } });
       buttons.push({ label: this.exploreEnabled ? `🌅 Lanjut ke Pagi Hari ke-${e.day}` : `Buka Hari ke-${e.day}`, cls: 'primary', onClick: () => { this.ui.closeModal(); this.nextDay(); } });
       buttons.push({ label: '🛒 Toko Upgrade', onClick: () => this.openShop(() => this.showSummaryAgain(dayDone)) });
-      const due = this.jalur.claimable + (this.tur.ready ? 1 : 0);
+      // v0.38: 3 malam pertama — tunjukkan upgrade pertama yang sudah terbeli
+      const up = dayDone <= 3 ? recommend(e, 1)[0] : null;
+      if (up && up.price <= e.money) buttons.push({ label: `🛒 Beli ${up.name} (${rp(up.price)})`, cls: 'okBtn', onClick: () => this.openShop(() => this.showSummaryAgain(dayDone)) });
+      const due = this.jalur.claimable + (this.seasons.ready ? 1 : 0) + (this.tur.ready ? 1 : 0);
       if (due) buttons.push({ label: `🎁 Ambil ${due} hadiah`, cls: 'okBtn', onClick: () => goalsScreen(this, () => render()) });
       const sp = this.skills.st.pts;
       buttons.push({ label: sp ? `🎓 Skill (${sp} poin!)` : '🎓 Skill Juragan', cls: sp ? 'adBtn' : '', onClick: () => this.skills.open(() => this.showSummaryAgain(dayDone)) });
@@ -1458,6 +1500,12 @@ export class Game {
         ${challengeHTML}
         <p class="saved">Saldo ${rp(e.money)} · ${saved ? '💾 Progres tersimpan otomatis' : '⚠️ Penyimpanan tidak tersedia di browser ini'}</p>`, buttons);
       this.ui.el.modalCard.className = 'sumCard';
+      if (fresh) {   // v0.38: laba dihitung naik + rekor
+        fresh = false;
+        const b = this.ui.el.modalCard.querySelector('.sRow.total b'), t0 = performance.now(); let n = 0;
+        const run = () => { const k = Math.min(1, (performance.now() - t0) / 900), v = net * (1 - Math.pow(1 - k, 3)); if (!b || !b.isConnected) return; b.textContent = k < 1 ? rp(Math.round(v / 100) * 100) : rp(net); if (k < 1) { if (++n % 4 === 0) this.sfx.tick(); requestAnimationFrame(run); } else if (net > 0) { this.sfx.cash(); if (best) { b.insertAdjacentHTML('beforebegin', '<em class="rekor">REKOR!</em>'); this.fx.confetti(60); } } };
+        run();
+      }
       const back = () => render(), gc = this.ui.el.modalCard.querySelector('[data-goal]');
       if (gc) gc.addEventListener('click', () => { const x = nextGoal(this); x.shop ? this.openShop(back) : goalsScreen(this, back, x.tab || 'utama'); });
     };

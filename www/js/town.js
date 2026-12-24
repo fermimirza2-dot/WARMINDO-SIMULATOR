@@ -191,7 +191,7 @@ function dressStreet(g, scene, put, block) {
   for (const [a, b] of [[-29.5, -30], [18, 18], [46.5, 42]]) cable(a, 6.2, NEAR_Z, b, 6.2, FAR_Z, 0.7, 12);
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   const wires = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#141414' }));
-  wires.frustumCulled = false; wires.userData.dynamic = true;
+  wires.name = 'kabel'; wires.frustumCulled = false; wires.userData.dynamic = true;
   scene.add(wires);
 
   // ----- spanduk kampung -----

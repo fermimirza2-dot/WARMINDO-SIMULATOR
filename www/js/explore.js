@@ -223,7 +223,7 @@ export class ExploreMode {
     }
     this.joy.setEnabled(true);
     this.endRide(false, true);
-    this.firstDay = !this.econ.tutorialDone && this.econ.life.served === 0;
+    this.firstDay = !this.econ.exploreTipSeen && this.econ.day <= 3;   // v0.38: siang pertama = hari ke-2 (malam pertama langsung masak)
     this.guide = this.firstDay ? 'keluar' : null;
     this.enterRoom(true);                         // v0.14: pagi selalu bangun di kamar kos
     g.camera.zoom = 1.05; g.camera.updateProjectionMatrix();   // v0.27: sedikit zoom out (sebelumnya 1.25)
@@ -306,7 +306,7 @@ export class ExploreMode {
     const g = this.g;
     g.state = 'exploreModal';
     g.ui.modal(`<h2>🌅 Selamat pagi, Juragan!</h2>
-      <p class="lead">Hari ini hari pertama kamu jualan <b>warmindo</b>. Gerobak sudah siap di depan ruko, tinggal dibuka!</p>
+      <p class="lead">Malam pertamamu sukses! Siang hari kamu bebas <b>jalan-jalan keliling kampung</b> sebelum buka warung lagi.</p>
       <ul class="how">
         <li>🚶 <b>Jalan</b>: geser layar ke arah mana saja (PC: WASD/panah).</li>
         <li>👆 <b>Aksi</b>: dekati benda/orang lalu tap tombol kuning (PC: Spasi/E).</li>

@@ -68,7 +68,7 @@ export class Tur {
     s.stars[s.city] += 1; s.done = true;
     e.money += money; e.tokens += TOUR.tokens; e.save();
     track('tour_star', { city: this.city.id, stars: totalStars(s), day: e.day });
-    this.g.refreshBonuses(); this.g.sfx.viral(); haptic('achieve');
+    this.g.refreshBonuses(); this.g.sfx.fanfare(); haptic('achieve'); this.g.fx.confetti(110);
     this.g.ui.shout(`⭐ ${this.city.name.toUpperCase()}!`); this.g.checkAch();
     return money;
   }

@@ -185,6 +185,7 @@ export class Kitchen {
     const b = this.burners[i];
     if (!b || !b.busy || b.koki) return;
     const z = this.zone();
+    if (this.liftGuard && !this.liftGuard(b.t < z.greenStart ? 'mentah' : 'ok')) return;   // v0.38: tutorial tidak bisa gagal
     if (b.t < z.greenStart) this.finishBurner(i, 'mentah', 'Kecepetan, mie masih keras', 'warn');
     else if (b.t <= z.greenEnd) this.finishBurner(i, 'pas', 'Pas! Kenyal sempurna 👌', 'good');
     else this.finishBurner(i, 'lembek', 'Kelamaan, mie lembek', 'warn');
@@ -541,7 +542,9 @@ export class Kitchen {
     if (this.gasOut) return; // gas habis = semua rebusan berhenti
     this.burners.forEach((b, i) => {
       if (!b.busy) return;
-      b.t += dt / BOIL.duration * (this.boilSlow || 1) * (this.boilSpeed || 1);  // lebih lambat saat tutorial · v0.24 skill Tangan Cepat
+      b.t += dt / BOIL.duration * (this.boilSlow || 1) * (this.boilSpeed || 1);
+      if (this.hold) b.t = Math.min(b.t, this.zone().greenEnd - 0.03);   // v0.38: tutorial
+       // lebih lambat saat tutorial · v0.24 skill Tangan Cepat
       const needle = this.mode === 'kompor' ? this.ui.el.sheetBody.querySelector('#needle' + i) : null;
       if (needle) needle.style.left = Math.min(100, b.t * 100) + '%';
       if (needle) { const pot = this.ui.el.sheetBody.querySelector('#pot' + i), z = this.zone(); if (pot) { const st = b.t < z.greenStart ? 'raw' : b.t <= z.greenEnd ? 'pas' : 'soft'; if (pot.dataset.st !== st) pot.dataset.st = st; } }

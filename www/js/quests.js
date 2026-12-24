@@ -4,7 +4,7 @@
 // Data misi ikut tersimpan (econ.quests) supaya tidak hilang saat
 // aplikasi ditutup di hari yang sama.
 // =====================================================================
-import { QUESTS_PER_DAY } from './config.js';
+import { QUESTS_PER_DAY, STARTER_QUESTS } from './config.js';
 import { rp } from './economy.js';
 
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -14,6 +14,8 @@ const r500 = (v) => Math.round(v / 500) * 500;
  * Template misi. event = nama event dari track(); match(data) → jumlah yang ditambahkan.
  */
 const TEMPLATES = [
+  { id: 'layani',  icon: '👥', make: () => rnd(14, 22), text: (n) => `Layani ${n} pelanggan`, hard: 0.35,
+    event: 'serve', match: () => 1 },
   { id: 'kuah',    icon: '🍜', make: () => rnd(4, 7),   text: (n) => `Jual ${n} Mie Kuah`,
     event: 'serve', match: (d) => (d.tray.noodle && d.tray.noodle.type === 'kuah' ? 1 : 0) },
   { id: 'goreng',  icon: '🍝', make: () => rnd(4, 7),   text: (n) => `Jual ${n} Mie Goreng`,
@@ -36,10 +38,11 @@ const TEMPLATES = [
     event: 'wifi', match: () => 1 },
 ];
 
-function make(t) {
+function make(t, fix) {
+  if (fix) return { tid: t.id, icon: t.icon, text: t.text(fix[1]), target: fix[1], progress: 0, reward: fix[2], claimed: false, money: !!t.money };
   const target = t.make();
   // hadiah sebanding tingkat kesulitan
-  const reward = t.money ? r500(target * 0.35 + 3000) : r500(3000 + target * rnd(1500, 2500));
+  const reward = t.money ? r500(target * 0.35 + 3000) : r500(3000 + target * rnd(1500, 2500) * (t.hard || 1));
   return { tid: t.id, icon: t.icon, text: t.text(target), target, progress: 0, reward, claimed: false, money: !!t.money };
 }
 
@@ -57,7 +60,8 @@ export class QuestSystem {
   ensureForDay(day) {
     if (this.econ.quests && this.econ.quests.day === day) return;
     const pool = [...TEMPLATES].sort(() => Math.random() - 0.5);
-    const list = pool.slice(0, QUESTS_PER_DAY).map(make);
+    const fix = STARTER_QUESTS[day];
+    const list = fix ? fix.map(f => make(TEMPLATES.find(t => t.id === f[0]), f)) : pool.slice(0, QUESTS_PER_DAY).map(t => make(t));
     this.econ.quests = { day, list };
     this.econ.save();
     this.onChange && this.onChange();
