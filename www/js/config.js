@@ -329,9 +329,9 @@ export const COMBO = { from: 3, tip: 0.015, max: 8 };
 
 // ---------- Tahap 7: Iklan berhadiah ----------
 export const ADS = {
-  // ID unit iklan TES resmi Google untuk Rewarded (Android). Ganti dengan ID milikmu saat rilis.
-  rewardedAdUnitId: 'ca-app-pub-3940256099942544/5224354917',
-  testing: true,           // RILIS: set false SETELAH mengganti ID unit iklan & App ID (AndroidManifest) dengan milikmu
+  // v0.40: unit AdMob "Warmindo Reward" (Fermi Mirza Studio). Selama testing: true, SDK tetap menayangkan iklan contoh Google.
+  rewardedAdUnitId: 'ca-app-pub-1201574923407303/9399942204',
+  testing: true,           // RILIS PRODUKSI: set false. Selama uji internal/tertutup biarkan true supaya penguji tidak mengklik iklan asli
   simulateSeconds: 3,      // durasi iklan simulasi (sebelum SDK AdMob terpasang)
   emergencyCash: 25000,    // "Suntikan Modal Darurat"
   emergencyBelow: 10000,   // tombol muncul jika saldo di bawah ini

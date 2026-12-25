@@ -3,7 +3,7 @@
 // pemain bisa menyalin log lewat menu Jeda → "Laporkan Masalah".
 // =====================================================================
 const KEY = 'warmindo-crashlog', MAX = 20;
-export const APP_VERSION = '0.39.0';
+export const APP_VERSION = '0.40.0';
 
 function read() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
 function push(msg) {
