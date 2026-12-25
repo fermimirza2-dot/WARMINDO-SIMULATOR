@@ -35,7 +35,7 @@ export class Tur {
     return [
       { icon: '💰', text: 'Omzet di kota ini', cur: e.branchOmzet, max: omzet, money: true },
       { icon: '🍜', text: `Sajikan ${RECIPES.find(x => x.id === c.recipe).name}`, cur: s.khas, max: TOUR.khas + r * 4 },
-      { icon: '⭐', text: 'Sajian bintang 5', cur: s.five, max: TOUR.five + r * 10 },
+      { icon: '⭐', text: 'Sajian bintang 5', cur: s.five, max: Math.max(TOUR.fiveMin + r * 5, TOUR.five + r * 10 - TOUR.relief * Math.max(0, e.day - e.branchSince - TOUR.reliefAfter)) },
     ].map(x => ({ ...x, cur: Math.min(x.cur, x.max), k: Math.min(1, x.cur / x.max) }));
   }
   get ready() { return !!this.city && !this.st.done && this.goals().every(x => x.k >= 1); }

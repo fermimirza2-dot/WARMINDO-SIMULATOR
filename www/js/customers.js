@@ -255,6 +255,7 @@ export class CustomerManager {
 
       case 'eating':
         c.eatTimer -= dt;
+        if ((c.slurpAt -= dt) <= 0) { c.slurpAt = 3.5 + Math.random() * 3; this.hooks.onSound && this.hooks.onSound('slurp'); }
         if (c.eatTimer <= 0) {
           // game menghitung uang & rating; false = ditahan (cek bukti QRIS)
           const r = this.hooks.onPay(c);
@@ -328,7 +329,8 @@ export class CustomerManager {
   }
 
   serve(c, tray) {
-    c.state = 'eating';
+    c.state = 'eating'; c.slurpAt = tray.noodle ? 1.1 + Math.random() : Infinity;   // v0.39: srupuut
+    this.hooks.onSound && this.hooks.onSound('serve');
     c.eatTimer = CUSTOMER.eatTime * (c.wifi ? WIFI.stayMult : 1); // dapat Wi-Fi = nongkrong lama
     c.char.setAnim('eat');
     c.char.setMood('happy');

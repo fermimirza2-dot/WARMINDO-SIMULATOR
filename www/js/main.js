@@ -7,6 +7,7 @@ import { loadCharacterModel, loadHDCharacter } from './characters3d.js';
 const HD_TOKOH = ['pak_mirza', 'ojol', 'dek_yusuf_pelayan', 'nenek_karsiyem', 'mbok_sarti', 'bang_sueb_tukang_parkir', 'sari', 'kritikus', 'pak_bejo'];
 import { loadPropModels, loadGerobakHD, loadKendaraanHD, loadMobilHD } from './props3d.js';
 import { LITE_AT_BOOT } from './gfxmode.js';
+import { restoreIfEmpty } from './simpan.js';
 import { installErrorLog } from './errlog.js';
 import { installPainterly } from './painterly.js';   // v0.26: gaya lukis untuk objek 3D
 installPainterly();
@@ -59,6 +60,8 @@ async function boot() {
     if (pr.status === 'fulfilled' && !window.__noHD) tryHD(loadGerobakHD, 'gerobak_hd').catch(e => console.warn('Gerobak HD gagal', e));
 
   }
+  // v0.39: pasang ulang / HP baru → ambil simpanan dari Cadangan Google sebelum game dibuat
+  await restoreIfEmpty();
   installTouchPolish();               // bounce + getar + anti-zoom
   try {
     window.__game = new Game(canvas); // diekspos untuk debugging di console

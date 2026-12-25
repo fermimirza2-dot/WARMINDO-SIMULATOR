@@ -46,6 +46,12 @@ export function seasonAt(d) {
   if (m >= 11 || m <= 2) return 'hujan';
   return null;
 }
+/** v0.39: hari terakhir event yang sedang berjalan (Date, akhir hari); null bila tak ada. */
+export function seasonEnd(id, d) {
+  const x = new Date(d); x.setHours(23, 59, 0, 0);
+  for (let i = 0; i < 60; i++) { const n = new Date(x); n.setDate(n.getDate() + 1); if (seasonAt(n) !== id) return seasonAt(x) === id ? x : null; x.setDate(x.getDate() + 1); }
+  return null;
+}
 /** Tahun yang dirayakan (akhir Desember → tahun depan). */
 const yearOf = (id, d = new Date()) => d.getFullYear() + (id === 'tahunbaru' && d.getMonth() === 11 ? 1 : 0);
 

@@ -1,4 +1,6 @@
-# Warmindo Simulator 2.5D — v0.38.0
+# Warmindo Simulator 2.5D — v0.39.0
+
+> v0.39.0 (suara asli, latar cabang, retensi): **23 rekaman suara** dalam satu paket `assets/audio/efek.json` (`scripts/pak-suara.py`; dibuat dengan ElevenLabs; bila gagal dimuat kembali ke nada sintetis). **Latar cabang 2–4** `kota_kampus|stasiun|kantor.jpg` (`BRANCH_BG` di `bg.js`). **Ekonomi** (`econ-sim.mjs` kini mencakup misi, beruntun, setoran, Tur): biaya kota 4 jt +35%, **Modal Cabang** (`buyModal`), target bintang 5 di Tur turun setelah hari ke-7. **Pengingat** `notif.js` (opt-in, maks 1/hari, 09–21). **Cadangan Google** `simpan.js` + `res/xml/cadangan*.xml` (hanya `CapacitorStorage.xml`). Tes: `tests/reg_v39.py`.
 
 > v0.38.0 (rasa & suasana): **malam pertama** langsung memasak (1 ketukan; absen, koran & jalan-jalan mulai hari ke-2), tutorial 2 pelanggan tanpa bisa gagal, QRIS mulai malam ke-5, misi awal terpilih (`STARTER_QUESTS`). **Efek** `fx.js` (koin, bintang, konfeti), beruntun `COMBO`, papan target. **Event** `musim.js` (Tahun Baru, Imlek, Ramadan, Lebaran, 17-an: dekorasi, misi, tema). **Latar 6 kota** `assets/bg/kota_*.jpg` dari `scripts/render-kota.py` (Blender) + `post-latar.py`. Tes: `tests/reg_v38.py`.
 

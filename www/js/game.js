@@ -38,6 +38,9 @@ import { Tur } from './tur.js';
 import { Jalur } from './jalur.js';
 import { goalCard, nextGoal, recommend } from './goals.js';
 import { Fx } from './fx.js';   // v0.38
+import { paintedPlace } from './bg.js';
+import { flush, nativeBackup } from './simpan.js';
+import { scheduleNotif, cancelNotif } from './notif.js';
 import { COMBO, NIGHT_SPEED, UNLOCK } from './config.js';
 import { ADS, PRESTIGE, BRANCHES, omzetFor, BRANCH_MIX, ARCHETYPES } from './config.js';
 import { WeeklyEvent } from './weekly.js';
@@ -131,6 +134,7 @@ export class Game {
 
     this.customers = new CustomerManager(this.scene, shadowTex, {
       onSeated: (c) => this.onSeated(c),
+      onSound: (n) => { const t = performance.now(); if (n !== 'slurp') this.sfx[n](); else if (t - (this._slurpT || 0) > 1600) { this._slurpT = t; this.sfx.slurp(); } },   // warung ramai: srupuut tidak bertumpuk
       onLeaveAngry: (c, q) => this.onLeaveAngry(c, q),
       onPay: (c) => this.onPay(c),
       getDay: () => this.econ.day,
@@ -316,7 +320,7 @@ export class Game {
     const land = aspect > 1.2;
     // v0.27: sedikit zoom out (orang tidak terlalu besar) — latar lukisan dirender 26 × 21 unit
     // v0.38: di kota Tur Nusantara kamera sedikit lebih lebar & tinggi supaya bangunan khas terlihat utuh
-    const kota = land && this.tur && this.tur.city && !(this.explore && this.explore.active);
+    const kota = land && this.econ && paintedPlace(this) && !(this.explore && this.explore.active);
     const viewH = kota ? Math.max(10.2, Math.min(10.9, 25.6 / aspect)) : land ? 10.2 : Math.max(7.8, 8.2 / aspect);
     const viewW = viewH * aspect;
     Object.assign(this.camera, { left: -viewW / 2, right: viewW / 2, top: viewH / 2, bottom: -viewH / 2 });
@@ -433,10 +437,13 @@ export class Game {
     const onHide = () => {
       this.econ.save();
       if (this.state === 'playing' || this.state === 'closing') this.pause();
+      flush(); scheduleNotif(this);                // v0.39: salinan Google + pengingat
       this.sfx.suspend();                          // bisukan Web Audio
       this.renderer.setAnimationLoop(null);        // hentikan render: hemat baterai
     };
+    cancelNotif();
     const onShow = () => {
+      cancelNotif();
       this.sfx.resume();
       this.last = performance.now();
       this.renderer.setAnimationLoop(() => this.loop());
@@ -1534,6 +1541,7 @@ export class Game {
     const code = await makeBackupCode();
     const e = this.econ;
     this.ui.modal(`<h2>💾 Cadangan Progres</h2>
+      ${nativeBackup() ? '<div class="newsItem good">☁️ Progres juga ikut <b>Cadangan Google</b> di HP ini, kira-kira sekali sehari, bila fitur itu aktif (Setelan HP → Google → Cadangan).</div>' : ''}
       <p class="lead">Simpan kode ini di tempat aman (misalnya kirim WhatsApp ke diri sendiri). Di HP baru, buka menu ini lalu pilih <b>Pulihkan</b>.</p>
       ${code ? `<textarea id="bkCode" class="bkCode" readonly rows="4">${code}</textarea>
       <small>Isi: hari ke-${e.day}, saldo ${rp(e.money)}, lokasi ke-${e.branch + 1} dari 4. ${code.length.toLocaleString('id-ID')} karakter.</small>` : '<p>Belum ada progres untuk dicadangkan.</p>'}`, [
@@ -1583,9 +1591,9 @@ export class Game {
       <h3>🚗 Model mobil</h3>
       <p>"24 urban cars" oleh ${a('https://sketchfab.com/zairiq-123', 'zairiq-123')} — ${a('https://sketchfab.com/3d-models/24-urban-cars-8f40c2af32694dff8fae5cf3528d0636', 'Sketchfab')}, lisensi ${a('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}.<br>Diubah: dipilih 19 model, diputar, diskalakan, dan materialnya disederhanakan.</p>
       <h3>🎨 Gambar, tokoh & musik</h3>
-      <p>Sebagian gambar dan model 3D dibuat dengan bantuan AI (Google Gemini dan Tencent AI), lalu diolah di Blender. Musik dan efek suara dibuat khusus untuk game ini.</p>
+      <p>Sebagian gambar dan model 3D dibuat dengan bantuan AI (Google Gemini dan Tencent AI), lalu diolah di Blender. Musik dibuat khusus untuk game ini; efek suara dibuat dengan ElevenLabs.</p>
       <h3>🧩 Perangkat lunak & font</h3>
-      <p>Three.js (MIT) · Capacitor (MIT) · Capacitor Community AdMob (MIT) · Baloo 2 (SIL OFL 1.1)</p>
+      <p>Three.js (MIT) · Capacitor & plugin resminya (MIT) · Capacitor Community AdMob (MIT) · Baloo 2 (SIL OFL 1.1)</p>
       <details data-lic="three.js-LICENSE"><summary>Teks lisensi Three.js</summary><pre>Memuat…</pre></details>
       <details data-lic="baloo-2-OFL"><summary>Teks lisensi Baloo 2</summary><pre>Memuat…</pre></details>
       <p class="hint2">Semua tokoh, warung, dan layanan ojek di game ini fiktif.</p></div>`,

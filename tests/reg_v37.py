@@ -40,7 +40,7 @@ async def main():
     await clk(pg,'Tujuan'); await ev("()=>document.querySelector('[data-tab=tur]').click()"); check('tur: 6 kota', await ev("()=>document.querySelectorAll('[data-city]').length")==6)
     m0=await ev("()=>window.__game.econ.money"); await ev("()=>document.querySelector('[data-city=\"1\"]').click()"); await clk(pg,'Berangkat'); await pg.wait_for_timeout(500)
     s=await ev("()=>{const g=window.__game,e=g.econ;return {c:g.tur.city.id,d:e.money,o:e.branchOmzet,r:e.recipes.has('lethek'),sp:g.bonus.spawn,badge:document.getElementById('stBranch').textContent}}")
-    check('tur: pindah ke Jogja', s['c']=='jogja' and m0-s['d']==2500000 and s['o']==0 and s['r'] and s['sp']>=.25 and 'Yogyakarta' in s['badge'], s)
+    check('tur: pindah ke Jogja', s['c']=='jogja' and m0-s['d']==4000000 and s['o']==0 and s['r'] and s['sp']>=.25 and 'Yogyakarta' in s['badge'], s)
     khas=await ev("async()=>{const m=await import('./js/orders.js');let n=0;for(let i=0;i<4000;i++)if(m.randomOrder(41).special==='lethek')n++;return n/4000}"); check('menu khas sering dipesan', .12<khas<.4, round(khas,3))
     await ev("()=>{const g=window.__game;g.econ.branchOmzet=8e6;for(let i=0;i<60;i++)g.quests.track('serve',{c:{type:'reguler'},tray:{noodle:{type:'goreng'},toppings:i<16?['telur','sayur']:[],drink:null},stars:5})}")
     p0=await ev("()=>window.__game.econ.priceMult"); await clk(pg,'Kembali'); check('menu menyorot bintang', 'Ambil Bintang' in await ev("()=>document.querySelector('.goalCard').textContent"))

@@ -357,15 +357,18 @@ export const CITIES = [
     sky: '#1c0d1a', hemiSky: '#f0a8c8', hemiGround: '#38222c', moon: '#ffd0e8', lamp: '#ffb0a0', mod: { tip: 0.2, mix: { vlogger: 2.2, mahasiswa: 0.6 } } },
 ];
 export const TOUR = {
-  cost: 2500000, costGrow: 0.25,        // biaya pindah kota = tempat uang akhir permainan dipakai
+  cost: 4000000, costGrow: 0.35,        // biaya pindah kota = tempat uang akhir permainan dipakai
   omzet: 8000000, omzetGrow: 0.2,       // target omzet kota ke-n
-  khas: 16, five: 60, tokens: 10, prize: 0.12,
+  khas: 16, five: 45, reliefAfter: 7, relief: 3, fiveMin: 15,   // v0.39: lewat 7 hari di satu kota, target bintang 5 turun 3/hari (pemain santai tidak mentok)
+  tokens: 10, prize: 0.12,
   bonusOf: (n) => 1 + 0.08 * Math.min(6, n) + 0.04 * Math.max(0, n - 6),   // bonus harga dari total bintang
 };
 // ---------- v0.37: Jalur Juragan (gratis, 28 hari) ----------
 export const JALUR = { weeks: 4, tiers: 20, perTier: 80, ptsQuest: 10, ptsNight: 10, ptsLogin: 20, ptsWeek: 80, money: 15000, skin: 'batik' };
 // ---------- v0.37: setoran cabang saat game ditutup ----------
-export const SETORAN = { perBranch: 6000, perStar: 5000, maxHours: 8, minShow: 5000 };
+// v0.39: "Modal Cabang" = tempat menaruh uang berlebih; tiap tingkat menambah setoran (hasil simulasi: uang menumpuk ratusan juta)
+export const SETORAN = { perBranch: 6000, perStar: 5000, maxHours: 8, minShow: 5000, upMult: 0.3, upMax: 12, upBase: 1500000, upGrow: 1.35 };
+export const upCost = (lv) => Math.round(SETORAN.upBase * Math.pow(SETORAN.upGrow, lv) / 100000) * 100000;
 
 // ---------- Tahap 7: Tutorial ----------
 export const TUTORIAL = {

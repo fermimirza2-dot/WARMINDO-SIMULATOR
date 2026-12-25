@@ -1,4 +1,4 @@
-# v0.38: render latar malam 6 kota. Sumber: WarmindoAssets/latar/warung_malam.blend (salin sebagai base.blend).
+# v0.38: render latar malam 6 kota + 3 cabang. Sumber: WarmindoAssets/latar/warung_malam.blend (salin sebagai base.blend).
 # Pakai: python3 render-kota.py bandung 80 44 raw_bandung.png  → lalu post-latar.py
 import bpy,sys,math,random,bmesh
 from mathutils import Vector
@@ -43,7 +43,7 @@ def lamp(x,y,z,p,c=(1,.72,.4),r=.3):
     L=bpy.data.lights.new('K','POINT'); L.energy=p*.36; L.color=c; L.shadow_soft_size=r; o=bpy.data.objects.new('K',L); o.location=(x,y,z); K.objects.link(o)
 def text(t,size,m,x,y,z,ex=.12):
     c=bpy.data.curves.new('T','FONT'); c.body=t; c.size=size; c.extrude=ex; c.align_x='CENTER'
-    try: c.font=bpy.data.fonts.load('/home/claude/kota/font.ttf',check_existing=True)
+    try: c.font=bpy.data.fonts.load('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',check_existing=True)
     except Exception as e: print('font',e)
     o=bpy.data.objects.new('T',c); c.materials.append(m); o.location=(x,y,z); o.rotation_euler=(math.pi/2,0,0); K.objects.link(o)
 WARM=mat('#ffcf80',.95)
@@ -269,7 +269,91 @@ def denpasar():
             a=i*.79; r=.65 if i%2 else .35; ball(.45,mat('#4f8a48' if i%2 else '#3f7a40'),fx+r*math.cos(a),fy+r*math.sin(a),1.9+.25*(i%3),.6,1)
         for i in range(12): ball(.09,mat('#fff2d8',.3),fx+random.uniform(-.8,.8),fy-.3+random.uniform(-.6,.4),2.1+random.uniform(-.1,.55),.7,1)
     lamp(x,y-2.0,1.4,230); lamp(x-2.6,y-1.5,1.0,90); lamp(x+2.6,y-1.5,1.0,100); lamp(X,Y-1.9,1.9,150); lamp(x,y+.6,1.5,90,(1,.6,.3))
-{'bandung':bandung,'jogja':jogja,'surabaya':surabaya,'medan':medan,'makassar':makassar,'denpasar':denpasar}[city]()
+def kampus():
+    cut(-1.4,14.5); cutlights(-1.4,14.5); plaza(-1.3,16,'#6f8a5a')
+    recolor({'c:#2c3550':'#d8c8a0','c:#3b2f45':'#b8d0c0','c:#2d3f3a':'#e0b080','c:#40342a':'#c8d8c0'})
+    w=mat('#efe9da'); br=mat('#a8573a'); r=mat('#6a3a2c'); st=mat('#cfc6b2'); y=6.6; x=CX+1.2
+    # gedung rektorat: sayap bata, pilar putih, jam
+    box(9.4,2.2,.35,st,x,y,0); box(9,1.7,2.9,br,x,y+.2,.35); box(9.2,1.9,.16,w,x,y+.2,1.75); hip(9,1.7,.85,r,x,y+.2,3.25,.82,.3)
+    for i in range(11):
+        X=x-4.1+i*.82
+        if abs(X-x)<1.45: continue
+        for z in(.7,2.0): box(.5,.05,.85,w,X,y-.66,z-.05); box(.4,.05,.72,WARM if (i*3+int(z*2))%4 else mat('#33424c'),X,y-.69,z+.02)
+    box(3.0,2.5,3.1,w,x,y,.35); mesh([(-1.75,0,0),(1.75,0,0),(0,0,.95)],[(0,1,2)],w,(x,y-1.62,3.45)); mesh([(-1.9,0,0),(1.9,0,0),(1.9,0,.1),(0,0,1.15),(-1.9,0,.1)],[(0,1,2,3,4)],r,(x,y-1.58,3.4)); box(3.5,.5,.14,w,x,y-1.4,3.32)
+    for k in(-1.35,-.45,.45,1.35): cyl(.13,.11,2.95,w,x+k,y-1.5,.36,12); box(.36,.36,.12,st,x+k,y-1.5,.35)
+    arch(.8,1.9,WARM,x,y-1.27,.36,10); arch(.5,1.2,WARM,x-.9,y-1.27,.6,8); arch(.5,1.2,WARM,x+.9,y-1.27,.6,8)
+    cyl(.3,.3,.05,mat('#fff6d8',1.2),x,y-1.63,3.78,20,(math.pi/2,0,0)); box(.03,.02,.2,mat('#222222'),x,y-1.7,3.78); box(.14,.02,.03,mat('#222222'),x+.06,y-1.7,3.77)
+    box(1.5,1.5,.9,w,x,y+.2,3.9); pyr(1.9,1.9,.8,r,x,y+.2,4.8,.1); cyl(.04,.02,.8,mat('#e8c45a',.6),x,y+.2,5.5,8)
+    for i in range(3): box(3.6-.3*i,.35,.12,st,x,y-2.05+.28*i,.12*i)
+    # gerbang & papan
+    for gx in(3.0,): box(.5,.5,1.5,br,gx,4.7,0); box(.62,.62,.14,w,gx,4.7,1.5); ball(.2,mat('#ffe6a8',2.5),gx,4.7,1.85,1,1)
+    box(2.3,.22,.85,w,4.75,4.7,.1); box(2.4,.3,.1,br,4.75,4.7,.95); text('KAMPUS',.5,mat('#7a2a20'),4.75,4.56,.36,.03)
+    for bx in(7.6,8.7): cyl(.24,.24,.04,mat('#222222'),bx,4.75,.26,14,(math.pi/2,0,0)); cyl(.24,.24,.04,mat('#222222'),bx+.62,4.75,.26,14,(math.pi/2,0,0)); box(.62,.05,.05,mat('#d8453a' if bx<8 else '#3a7ac0'),bx+.31,4.75,.5); box(.05,.05,.4,mat('#555555'),bx+.12,4.75,.35)
+    fence(6.8,10.8,4.5,'#d8d0bc')
+    lamp(x,y-2.6,1.9,280); lamp(x-3.2,y-1.9,1.6,140); lamp(x+3.2,y-1.9,1.6,140); lamp(4.6,3.9,1.4,60)
+def stasiun():
+    cut(-1.4,14.5); cutlights(-1.4,14.5); plaza(-1.3,16,'#8a7f74')
+    recolor({'c:#2c3550':'#a8b4c8','c:#3b2f45':'#d8c4a8','c:#2d3f3a':'#9a8ab0','c:#40342a':'#c8b8a0'})
+    w=mat('#f0e8d4'); g=mat('#3f6a5a'); r=mat('#8a4632'); st=mat('#b8ae9c'); gl=mat('#ffe0a0',.8); dk=mat('#3a4048'); x=CX-.1; y=6.5
+    # bangunan stasiun kolonial: fasad lengkung besar
+    box(5.4,2.0,.25,st,x,y,0); box(5.0,1.8,2.5,w,x,y,.25)
+    n=14; R=2.0; pts=[(-R-.5,0,0),(R+.5,0,0),(R+.5,0,.3)]+[(R*1.08*math.cos(math.pi*i/n),0,.3+R*.95*math.sin(math.pi*i/n)) for i in range(n+1)]+[(-R-.5,0,.3)]
+    for yy in(y-.93,): mesh(pts,[tuple(range(len(pts)))],w,(x,yy,2.7)); mesh([(a[0],1.8,a[2]) for a in pts],[tuple(range(len(pts)))],w,(x,yy,2.7))
+    for i in range(n):
+        a,b=pts[3+i],pts[4+i]; mesh([(a[0],-.08,a[2]),(b[0],-.08,b[2]),(b[0],1.95,b[2]+.02),(a[0],1.95,a[2]+.02)],[(0,1,2,3)],r,(x,y-.95,2.72))
+    fan=[(0,0,0)]+[(1.6*math.cos(math.pi*i/10),0,1.5*math.sin(math.pi*i/10)) for i in range(11)]
+    mesh(fan,[(0,i,i+1) for i in range(1,11)],gl,(x,y-.96,2.95))
+    for i in range(1,10): 
+        a=math.pi*i/10; o=box(1.5,.05,.05,g,0,0,0); o.location=(x+.75*math.cos(a),y-.99,2.95+.72*math.sin(a)); o.rotation_euler=(0,-a,0)
+    cyl(.34,.34,.06,mat('#fff6d8',1.6),x,y-1.02,3.45,20,(math.pi/2,0,0)); box(.03,.02,.22,dk,x,y-1.1,3.45); box(.16,.02,.03,dk,x+.07,y-1.1,3.44)
+    for k in(-1.7,-.57,.57,1.7): arch(.8,1.7,WARM,x+k,y-.95,.27,10); 
+    box(5.6,1.1,.1,g,x,y-1.35,2.2)
+    for k in(-2.5,-1.25,0,1.25,2.5): cyl(.05,.05,2.0,g,x+k,y-1.8,.2,8)
+    box(3.4,.1,.5,mat('#1f3a6a'),x,y-1.92,2.32); text('STASIUN',.44,mat('#ffffff',.5),x,y-1.99,2.41,.02)
+    # peron + kereta
+    X=10.0; Y=6.4
+    box(7.2,1.3,.45,st,X,Y-1.0,0); box(7.2,.12,.03,mat('#f0c830'),X,Y-.42,.45)
+    for i in range(12): box(.22,1.5,.06,mat('#5a4636'),X-3.6+i*.64,Y+.55,.0)
+    for d in(.1,1.0): box(7.6,.07,.1,mat('#9aa0a8'),X,Y+d,.06)
+    tr=mat('#e8e8ec'); 
+    for j,cx in enumerate((8.4,12.3)):
+        box(3.7,1.25,1.5,tr,cx,Y+.55,.35); box(3.74,1.28,.2,mat('#e0641e'),cx,Y+.55,.75); box(3.74,1.28,.1,mat('#1f3a8a'),cx,Y+.55,.98); box(3.6,1.1,.16,mat('#8a9098'),cx,Y+.55,1.85); box(3.5,1.1,.25,dk,cx,Y+.55,.12)
+        for i in range(5): box(.46,.04,.42,WARM,cx-1.4+i*.7,Y-.1,1.2)
+    box(7.0,1.7,.1,r,X,Y-1.0,2.75)
+    for k in(-3,-1,1,3): cyl(.06,.06,2.3,g,X+k,Y-1.2,.45,8); lantern(X+k*.95,Y-1.75,2.5,'#ffe0a0')
+    for k in(-2,.3): box(1.0,.35,.08,mat('#8a5a30'),X+k,Y-1.3,.8); box(.08,.3,.35,dk,X+k-.4,Y-1.3,.45); box(.08,.3,.35,dk,X+k+.4,Y-1.3,.45)
+    # sinyal
+    cyl(.05,.05,2.8,dk,2.75,5.0,0,8); box(.3,.16,.75,dk,2.75,4.95,2.4); ball(.09,mat('#ff3a2a',4),2.75,4.85,2.95,1,1); ball(.09,mat('#2aa84a',1.2),2.75,4.85,2.62,1,1)
+    lamp(x,y-2.4,1.7,230); lamp(x-1.8,y-2.2,1.3,90); lamp(x+1.8,y-2.2,1.3,90); lamp(X-1,Y-2.2,1.9,170); lamp(X+2,Y-2.2,1.9,130); lamp(x,y-1.9,3.6,70)
+def kantor():
+    cut(-1.4,14.5); cutlights(-1.4,14.5); plaza(-1.3,16,'#8a8f98')
+    recolor({'c:#2c3550':'#8aa0b8','c:#3b2f45':'#b8c4d0','c:#2d3f3a':'#7a98a8','c:#40342a':'#a8b0b8'})
+    fr=mat('#dfe5ea'); dk=mat('#24303c'); gls=[mat('#ffe2a0',1.0),mat('#a8dcf4',.55),mat('#2f4a60',0,.15),mat('#3a5870',0,.15)]
+    def tower(x,y,w,d,h,fl,cols,cc,seed):
+        rd=random.Random(seed); box(w,d,h,cc,x,y,0); fh=h/fl
+        for f in range(fl):
+            for i in range(cols):
+                box(w/cols*.78,.04,fh*.62,gls[rd.choice([0,0,1,2,2,3])],x-w/2+(i+.5)*w/cols,y-d/2-.02,f*fh+fh*.2)
+            for i in range(max(2,int(cols*d/w))):
+                m=max(2,int(cols*d/w)); box(.04,d/m*.76,fh*.62,gls[rd.choice([0,1,2,2,3])],x+w/2+.02,y-d/2+(i+.5)*d/m,f*fh+fh*.2)
+        box(w+.1,d+.1,.14,fr,x,y,h)
+    # lobi kaca + kanopi
+    x=CX-.1; y=6.6
+    tower(x,y,3.4,2.2,6.6,9,6,mat('#4a5a6a'),3); box(3.9,1.0,.14,fr,x,y-1.6,1.5); 
+    for k in(-1.7,1.7): cyl(.06,.06,1.5,fr,x+k,y-2.0,0,8)
+    box(1.5,.06,1.25,WARM,x,y-1.14,.05); box(.05,.08,1.25,fr,x,y-1.17,.05); box(2.0,.1,.42,mat('#1f5a8a'),x,y-2.08,1.62); text('BANK WARGA',.24,mat('#ffffff',.8),x,y-2.15,1.75,.015)
+    tower(8.7,6.9,2.7,2.4,5.2,7,5,mat('#8a6a5a'),9); tower(11.9,6.7,2.9,2.2,7.4,10,5,mat('#3a4a5c'),5)
+    # halte bus
+    X=8.9;Y=4.75; box(3.0,.9,.12,mat('#a8aeb4'),X,Y,0); box(3.2,1.05,.1,mat('#1f7a9a'),X,Y,1.95)
+    for k in(-1.4,1.4): cyl(.05,.05,1.9,fr,X+k,Y+.35,.1,8)
+    box(2.7,.04,1.2,mat('#9ad0e0',.2),X,Y+.38,.45); box(1.9,.35,.07,mat('#c8864a'),X-.2,Y+.1,.5); box(.75,.06,1.15,mat('#fff2d0',1.1),X+1.35,Y-.1,.45); text('HALTE',.26,mat('#ffffff',.6),X-.5,Y-.55,1.96,.02)
+    # air mancur + pohon pot
+    cyl(1.0,1.05,.28,mat('#c0c6cc'),3.4,4.95,0,20); cyl(.88,.88,.04,mat('#4ab0d0',.5,.1),3.4,4.95,.27,20); cyl(.12,.05,.9,mat('#c8f0ff',.8),3.4,4.95,.28,8)
+    for i in range(6):
+        a=i*math.tau/6; ball(.07,mat('#d8f4ff',.9),3.4+.4*math.cos(a),4.95+.4*math.sin(a),.75,1.6,1)
+    for px in(6.3,7.05,10.9): cyl(.24,.3,.42,mat('#5a626c'),px,4.9,0,8); ball(.42,mat('#3f7a4a'),px,4.9,.85,1.25,1)
+    lamp(x,y-2.0,1.2,130); lamp(x,y-2.6,2.6,150,(.85,.93,1)); lamp(X,Y-.5,1.6,90,(.9,.95,1)); lamp(3.4,4.3,1.0,60,(.6,.9,1)); lamp(10.5,4.6,3.0,120,(.85,.93,1))
+{'kampus':kampus,'stasiun':stasiun,'kantor':kantor,'bandung':bandung,'jogja':jogja,'surabaya':surabaya,'medan':medan,'makassar':makassar,'denpasar':denpasar}[city]()
 # geser seluruh bangunan kota ke kiri supaya tampil di antara gerobak & lapak martabak
 DX={'makassar':-1.2}.get(city,-2.5)
 for o in K.objects:

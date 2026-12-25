@@ -311,7 +311,7 @@ export class Kitchen {
     // samakan isi nampan dengan pesanan: tambah yang kurang, buang yang tidak diminta (modal dikembalikan)
     for (const id of [...this.tray.toppings]) if (!want.toppings.includes(id)) this.removeTopping(id);
     for (const id of want.toppings) if (avail.has(id) && !this.tray.toppings.has(id)) this.addTopping(id);
-    this.sfx.pop();
+    this.sfx.plop();
     this.onTrayChange();
     this.nextAfterRacik();
   }
@@ -337,7 +337,7 @@ export class Kitchen {
   toggleTopping(id) {
     if (this.tray.toppings.has(id)) this.removeTopping(id);
     else this.addTopping(id);
-    this.sfx.pop();
+    this.tray.toppings.has(id) ? this.sfx.plop() : this.sfx.pop();
     this.onTrayChange();
     this.renderRacik();
   }

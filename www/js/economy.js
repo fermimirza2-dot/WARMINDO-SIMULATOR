@@ -7,7 +7,8 @@
 // Semua akses localStorage dibungkus try/catch: di beberapa WebView
 // penyimpanan bisa tidak tersedia, dan game tetap jalan tanpa save.
 // =====================================================================
-import { ECONOMY, SHOP, PRESTIGE, STOCK, CITIES, TOUR } from './config.js';
+import { ECONOMY, SHOP, PRESTIGE, STOCK, CITIES, TOUR, SETORAN } from './config.js';
+import { mirror, forget } from './simpan.js';
 
 const DEFAULT_NAME = 'WARMINDO BAROKAH';
 
@@ -48,7 +49,7 @@ export class Economy {
     this.exploreTipSeen = false;
     // v0.24
     this.priceLevel = 0; this.featured = null; this.regulars = {}; this.rival = null; this.skills = null; this.hints = []; this.seasonsSeen = [];
-    this.tour = null; this.jalur = null; this.setoranAt = 0;   // v0.37
+    this.tour = null; this.jalur = null; this.setoranAt = 0; this.modal = 0;   // v0.37 · v0.39 modal cabang
     this.musim = null;   // v0.38
     this.resetDayStats();
   }
@@ -162,7 +163,7 @@ export class Economy {
 
   save() {
     try {
-      localStorage.setItem(ECONOMY.saveKey, JSON.stringify({
+      const raw = JSON.stringify({
         v: 6, money: this.money, rating: this.rating, day: this.day,
         owned: [...this.owned], warungName: this.warungName, savedAt: Date.now(),
         recipes: [...this.recipes], achievements: [...this.achievements], life: this.life,
@@ -173,9 +174,10 @@ export class Economy {
         priceLevel: this.priceLevel || 0, featured: this.featured || null, regulars: this.regulars || {}, rival: this.rival || null,
         skills: this.skills || null, hints: this.hints || [], seasonsSeen: this.seasonsSeen || [],
         stock: this.stock, bon: this.bon, exploreTipSeen: this.exploreTipSeen, history: this.history || [], tipsSeen: this.tipsSeen || [], branchSince: this.branchSince || 1, ended: !!this.ended, endDay: this.endDay || 0, streak: this.streak || 0, bestStreak: this.bestStreak || 0,
-        tour: this.tour || null, jalur: this.jalur || null, setoranAt: this.setoranAt || 0,   // v0.37
+        tour: this.tour || null, jalur: this.jalur || null, setoranAt: this.setoranAt || 0, modal: this.modal || 0,   // v0.37 · v0.39
         musim: this.musim || null,   // v0.38
-      }));
+      });
+      localStorage.setItem(ECONOMY.saveKey, raw); mirror(raw);   // v0.39: salinan untuk Cadangan Google
       return true;
     } catch (e) { return false; /* penyimpanan tidak tersedia */ }
   }
@@ -233,6 +235,7 @@ export class Economy {
       if (this.tour && !(this.tour.city >= -1 && this.tour.city < CITIES.length)) this.tour.city = -1;
       if (d.jalur && typeof d.jalur.pts === 'number' && Array.isArray(d.jalur.list)) this.jalur = d.jalur;
       if (d.musim && Array.isArray(d.musim.p)) this.musim = d.musim;   // v0.38
+      this.modal = Math.max(0, Math.min(SETORAN.upMax, Math.floor(+d.modal || 0)));
       this.setoranAt = typeof d.setoranAt === 'number' ? d.setoranAt : 0;
       if (Array.isArray(d.bon)) this.bon = d.bon.filter(b => b && typeof b.amount === 'number').slice(0, 20);
       this.ratingStart = this.rating;
@@ -242,6 +245,7 @@ export class Economy {
 
   wipe() {
     try { localStorage.removeItem(ECONOMY.saveKey); } catch (e) { /* abaikan */ }
+    forget();
     this.setDefaults();
   }
 }

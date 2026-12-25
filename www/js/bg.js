@@ -28,6 +28,10 @@ export const BG = {
 };
 const HIDDEN_LAYER = 30;
 
+/** v0.39: lukisan khas tempat jualan sekarang: kota Tur → cabang 2–4 → null (kampung asal). */
+export const BRANCH_BG = [null, 'kampus', 'stasiun', 'kantor'];
+export const paintedPlace = (g) => (g.tur && g.tur.city ? g.tur.city.id : (g.econ && BRANCH_BG[g.econ.branch]) || null);
+
 export class PaintedBackdrop {
   constructor(game) {
     this.g = game; this.ready = false; this.active = false; this.failed = false;
@@ -135,7 +139,7 @@ export class PaintedBackdrop {
     const hide = this.active && !!this.kota;
     if (hide !== !!this._hid) { const t = this._town || (this._town = g.scene.getObjectByName('town')); if (t) { if (hide) { this._tv = t.visible; t.visible = false; } else t.visible = this._tv !== false; this._hid = hide; const kb = g.scene.getObjectByName('kabel'); if (kb) kb.visible = !hide; } }
     if (!this.active) return;
-    this.setCity(g.tur && g.tur.city ? g.tur.city.id : null);
+    this.setCity(paintedPlace(g));
     const w = g.world;
     // hemisphere: 1.9 normal malam; hujan meredupkan; kilat menerangi
     let k = Math.min(1.6, Math.max(0.35, w.hemi.intensity / 1.9));

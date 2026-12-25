@@ -13,7 +13,8 @@ import { autoRunOn, setAutoRun } from './explore.js';
 import { markManual, LITE_AT_BOOT } from './gfxmode.js';
 import { showRewardedAd, adLeft, needsAdPrivacy, openAdPrivacy } from './ads.js';
 import { goalCard, nextGoal, roadHTML, recommend, affordable } from './goals.js';
-import { setoranNow, takeSetoran } from './setoran.js';
+import { canNotif, notifOn, setNotif, shouldOffer, declineOffer } from './notif.js';
+import { setoranNow, takeSetoran, setoranRate, modalCost, buyModal } from './setoran.js';
 import { QuestSystem } from './quests.js';
 import { nextBranch, canExpand } from './branches.js';
 import { CITIES } from './config.js';
@@ -56,9 +57,14 @@ export function startMenu(g) {
     ${cont ? `<p class="statLine"><b>${e.warungName}</b><span>${uiIco('ic_uang')} ${rp(e.money)}</span><span>★ ${e.rating.toFixed(1)}</span><span>🎟️ ${e.tokens}</span></p>` : '<p class="lead">Jaga warmindo malam hari: masak cepat, layani tepat, kumpulkan rupiah!</p>'}
     ${s.money >= SETORAN.minShow ? `<div class="setoran"><span>📥</span><div><b>Setoran cabang ${rp(s.money)}</b><small>${s.full ? `Sudah penuh (${SETORAN.maxHours} jam)` : `Terkumpul ${s.hours.toFixed(1)} dari ${SETORAN.maxHours} jam`}</small></div>
       <button type="button" class="buyBtn" data-set="1">Ambil</button>${adLeft('setoran') ? '<button type="button" class="buyBtn ad" data-set="2">📺 2×</button>' : ''}</div>` : ''}
+    ${shouldOffer(e) ? '<div class="setoran" id="tawarNotif"><span>🔔</span><div><b>Mau dikabari?</b><small>Saat setoran penuh atau event mau habis. Paling banyak 1× sehari.</small></div><button type="button" class="buyBtn" data-nt="1">Mau</button><button type="button" class="linkBtn" data-nt="0">Tidak</button></div>' : ''}
     ${cont ? goalCard(g) : ''}`, buttons);
   wide(g, 'startCard');
   bindGoal(g, back);
+  if (window.__pulih) { g.ui.toast(`☁️ Progres hari ke-${window.__pulih} dipulihkan dari Cadangan Google`, 'good'); window.__pulih = 0; }
+  card(g).querySelectorAll('[data-nt]').forEach(b => b.addEventListener('click', async () => {
+    if (b.dataset.nt === '1') toggleNotif(g, true).then(() => startMenu(g)); else { declineOffer(); startMenu(g); }
+  }));
   card(g).querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => {
     const take = (m) => { const n = takeSetoran(e, m); if (!n) return; track('setoran_claim', { x: m }); if (m > 1) e.bump('ads'); g.sfx.unlock(); g.sfx.cash(); haptic('money'); g.ui.shout(`+${rp(n)}`); startMenu(g); };
     if (b.dataset.set === '1') take(1); else showRewardedAd(() => take(2), { reason: `Setoran cabang 2× (${rp(s.money * 2)})`, place: 'setoran' });
@@ -80,6 +86,12 @@ export function pauseMenu(g, prev, resume) {
   bindGoal(g, again);
 }
 
+async function toggleNotif(g, on) {
+  const ok = await setNotif(on);
+  g.ui.toast(!on ? '🔕 Pengingat dimatikan' : ok ? '🔔 Pengingat menyala' : 'Izin notifikasi belum diberikan. Buka Setelan HP → Aplikasi → Warmindo → Notifikasi', on && !ok ? 'warn' : 'good');
+  track('notif', { on: ok ? 1 : 0 });
+}
+
 /** Semua pengaturan & info. Saklar langsung berlaku, tidak perlu disimpan. */
 export function settings(g, back) {
   const again = () => settings(g, back), cont = g.econ.loaded || g.econ.day > 1;
@@ -88,6 +100,7 @@ export function settings(g, back) {
   g.ui.modal(`<h2>⚙️ Pengaturan</h2><div class="setGrid">
     ${sw('musik', '🎵', 'Musik', g.sfx.musicOn)}${sw('suara', '🔊', 'Suara', g.sfx.enabled)}
     ${sw('getar', '📳', 'Getar', hapticsEnabled())}${sw('lari', '🏃', 'Lari otomatis', autoRunOn(), 'Jalan terus sebentar untuk lari')}
+    ${canNotif() ? sw('kabar', '🔔', 'Pengingat', notifOn(), 'Paling banyak 1× sehari, tidak malam hari') : ''}
     <div class="setRow gfx"><span>🎨</span><b>Grafis<small>Hemat = paling ringan & irit baterai</small></b><div class="seg">${Object.entries(GFX).map(([k, v]) => `<button type="button" data-gfx="${k}" class="${g.gfx === k ? 'on' : ''}">${v.label}</button>`).join('')}</div></div>
     ${go('cara', '❓', 'Cara main')}${go('statistik', '📊', 'Statistik')}${go('cadangan', '💾', 'Cadangan Progres')}${go('lapor', '🐞', 'Laporkan Masalah')}
     ${go('privasi', '📜', 'Kebijakan Privasi')}${needsAdPrivacy() ? go('iklan', '📺', 'Pilihan privasi iklan') : ''}${go('kredit', '🙏', 'Kredit & Lisensi')}
@@ -97,7 +110,9 @@ export function settings(g, back) {
   const SW = { musik: () => g.sfx.setMusic(!g.sfx.musicOn), suara: () => g.sfx.setEnabled(!g.sfx.enabled), getar: () => { setHaptics(!hapticsEnabled()); haptic('press'); }, lari: () => setAutoRun(!autoRunOn()) };
   const GO = { cara: () => howTo(g, again), statistik: () => g.showStats(again), cadangan: () => g.showBackup(again), lapor: () => g.showBugReport(again), privasi: () => g.showPrivacy(again), iklan: () => openAdPrivacy(), kredit: () => g.showCredits(again), hapus: () => g.confirmWipe() };
   const c = card(g), y = c.scrollTop;
-  c.querySelectorAll('[data-sw]').forEach(b => b.addEventListener('click', () => { SW[b.dataset.sw](); g.sfx.tap(); again(); c.scrollTop = y; }));
+  c.querySelectorAll('[data-sw]').forEach(b => b.addEventListener('click', async () => {
+    if (b.dataset.sw === 'kabar') { g.sfx.tap(); b.disabled = true; await toggleNotif(g, !notifOn()); again(); return; }
+    SW[b.dataset.sw](); g.sfx.tap(); again(); c.scrollTop = y; }));
   c.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => GO[b.dataset.go]()));
   c.querySelectorAll('[data-gfx]').forEach(b => b.addEventListener('click', () => {
     markManual(); g.applyGfx(b.dataset.gfx); again();
@@ -126,7 +141,7 @@ export function goalsScreen(g, back, tab = null) {
       : '<p class="hint2">Misi muncul saat warung buka.</p>'}${open && adLeft('misi') ? '<button type="button" class="linkBtn" data-ganti>📺 Tukar 1 misi yang susah</button>' : ''}`;
   };
   const body = tab === 'utama' ? `${roadHTML(e)}${goalCard(g)}<div class="twoCol"><div class="goalBox"><h4>📈 Perjalananmu</h4><small>Hari ke-${e.day} · ${e.life.served || 0} pelanggan · ${e.achievements.size} gelar · ${e.recipes.size} resep</small></div>
-      ${e.branch ? `<div class="goalBox"><h4>📥 Setoran cabang</h4><small>${rp(setoranNow(e).money)} terkumpul. Ambil di menu utama, penuh setelah ${SETORAN.maxHours} jam.</small></div>` : '<div class="goalBox"><h4>📥 Setoran cabang</h4><small>Buka cabang pertama supaya warung tetap menghasilkan saat game ditutup.</small></div>'}</div>`
+      ${e.branch ? `<div class="goalBox"><h4>📥 Setoran cabang</h4><small>${rp(setoranNow(e).money)} terkumpul dari ${rp(setoranRate(e) * SETORAN.maxHours)}. Ambil di menu utama.</small>${modalCost(e) ? `<button type="button" class="buyBtn wide" data-modal ${e.money < modalCost(e) ? 'disabled' : ''}>💼 Tambah modal ${rp(modalCost(e))} → setoran +${SETORAN.upMult * 100}% (tk ${e.modal || 0}/${SETORAN.upMax})</button>` : `<small>💼 Modal cabang sudah maksimal</small>`}</div>` : '<div class="goalBox"><h4>📥 Setoran cabang</h4><small>Buka cabang pertama supaya warung tetap menghasilkan saat game ditutup.</small></div>'}</div>`
     : tab === 'misi' ? `<div class="twoCol"><div>${daily()}</div><div>${g.jalur.weeklyHTML()}</div></div>`
     : tab === 'jalur' ? g.jalur.html() : tab === 'event' && g.seasons.event ? g.seasons.html() : g.tur.html();
   g.ui.modal(`<h2>🎯 Tujuan & Misi</h2><div class="tabs">${T.map(([k, n, c]) => `<button type="button" class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${n}${c ? `<i class="bdg">${c}</i>` : ''}</button>`).join('')}</div>${body}`,
@@ -135,6 +150,7 @@ export function goalsScreen(g, back, tab = null) {
   const c = card(g), on = (sel, f) => c.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => f(b)));
   on('[data-tab]', b => again(b.dataset.tab));
   on('[data-goal]', () => { const x = nextGoal(g); x.shop ? g.openShop(() => again('utama')) : again(x.tab || 'utama'); });
+  on('[data-modal]', () => { if (buyModal(e)) { g.sfx.cash(); haptic('money'); g.ui.toast(`💼 Modal cabang tingkat ${e.modal}. Setoran penuh sekarang ${rp(setoranRate(e) * SETORAN.maxHours)}`, 'good'); track('modal', { lv: e.modal }); } again(); });
   on('[data-q]', b => { g.ui.onClaim(+b.dataset.q); again(); });
   on('[data-ganti]', () => showRewardedAd(() => { const q = g.quests.reroll(); e.bump('ads'); if (q) g.ui.toast(`🎯 Misi baru: ${q.text}`, 'good'); again('misi'); }, { reason: 'Tukar 1 misi harian', place: 'misi' }));
   on('[data-jalur]', () => { const r = g.jalur.claimAll(); g.ui.toast(`🎁 ${r.slice(0, 4).join(' · ')}${r.length > 4 ? ` +${r.length - 4} lagi` : ''}`, 'good'); again(); });

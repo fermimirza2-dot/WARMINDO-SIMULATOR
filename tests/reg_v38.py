@@ -61,7 +61,7 @@ async def main():
         if await ev("()=>window.__game.backdrop.kota")==k: break
       out.append(await ev("()=>window.__game.backdrop.kota")==k)
     check('6 latar kota termuat', all(out), out)
-    await ev("()=>{window.__game.econ.tour.city=-1}"); await pg.wait_for_timeout(1500); check('kembali ke kampung asal', await ev("()=>window.__game.backdrop.kota===null&&window.__game.backdrop.active")); await c.close()
+    await ev("()=>{window.__game.econ.tour.city=-1;window.__game.econ.branch=0}"); await pg.wait_for_timeout(1500); check('kembali ke kampung asal', await ev("()=>window.__game.backdrop.kota===null&&window.__game.backdrop.active")); await c.close()
     check('tanpa galat JS', not errs, errs[:3]); await b.close()
   print('LULUS' if not fail else 'GAGAL '+str(fail)); assert not fail
 asyncio.run(main())
