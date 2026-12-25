@@ -182,7 +182,7 @@ export class ExploreActivities {
       this.useEnergy(A.energy); this.passHours(A.gameHours);
       const prize = Math.round(goals * A.prizePerGoal * R.mult / 500) * 500;
       let msg = `${goals}/${A.shots} gol.`;
-      if (prize) { this.econ.earn(prize, 0); msg += ` Hadiah taruhan warga ${rp(prize)}.`; }
+      if (prize) { this.econ.earn(prize, 0); msg += ` Hadiah lomba warga ${rp(prize)}.`; }
       if (goals >= 2 && R.first) { this.addBuff(A.buffWin); msg += ` Warga kagum: pelanggan malam ini +${Math.round(A.buffWin * 100)}%!`; }
       this.result(goals >= 2 ? '🏆 Menang!' : '😅 Kalah tipis', msg + this.replayNote(R), goals >= 2);
     });
@@ -398,7 +398,7 @@ export class ExploreActivities {
       const prize = Math.round(A.prize * R.mult / 500) * 500;
       if (r.win) { this.econ.earn(prize, 0); if (R.first) this.addBuff(A.buff); this.g.sfx.cash(); }
       this.result(r.win ? '🪁 Juara Adu Layangan!' : '🧵 Kalah Adu…', r.win
-        ? `${r.cuts} layangan lawan putus! Hadiah taruhan ${rp(prize)}${R.first ? ` & warung jadi omongan: pelanggan malam ini <b>+${Math.round(A.buff * 100)}%</b>` : ''}.${this.replayNote(R)}`
+        ? `${r.cuts} layangan lawan putus! Hadiah juara ${rp(prize)}${R.first ? ` & warung jadi omongan: pelanggan malam ini <b>+${Math.round(A.buff * 100)}%</b>` : ''}.${this.replayNote(R)}`
         : `Baru ${r.cuts}/${A.need} layangan lawan yang putus. Ayo coba lagi!`, r.win);
     });
   }

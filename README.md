@@ -1,5 +1,6 @@
-# Warmindo Simulator 2.5D — v0.40.0
+# Warmindo Simulator 2.5D — v0.40.1
 
+> v0.40.1: istilah "taruhan" di lomba warga diganti "lomba/juara" agar sesuai jawaban rating konten Play Console.
 > v0.40.0 (persiapan Play Console): App ID & unit iklan berhadiah AdMob milik Fermi Mirza Studio, `ADS.testing: true` sampai rilis produksi; email kontak di `privacy.html`.
 
 > v0.39.0 (suara asli, latar cabang, retensi): **23 rekaman suara** dalam satu paket `assets/audio/efek.json` (`scripts/pak-suara.py`; dibuat dengan ElevenLabs; bila gagal dimuat kembali ke nada sintetis). **Latar cabang 2–4** `kota_kampus|stasiun|kantor.jpg` (`BRANCH_BG` di `bg.js`). **Ekonomi** (`econ-sim.mjs` kini mencakup misi, beruntun, setoran, Tur): biaya kota 4 jt +35%, **Modal Cabang** (`buyModal`), target bintang 5 di Tur turun setelah hari ke-7. **Pengingat** `notif.js` (opt-in, maks 1/hari, 09–21). **Cadangan Google** `simpan.js` + `res/xml/cadangan*.xml` (hanya `CapacitorStorage.xml`). Tes: `tests/reg_v39.py`.
