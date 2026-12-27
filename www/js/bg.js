@@ -48,6 +48,9 @@ export class PaintedBackdrop {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;   // hemat memori (kamera tidak zoom)
     const mat = new THREE.MeshBasicMaterial({ map: tex, depthWrite: false, depthTest: false, toneMapped: false, fog: false });
+    // v0.41: kabut jarak tipis di lukisan (bagian atas gambar = lebih jauh) supaya menyatu dengan kabut dunia 3D
+    this.uMist = { value: 0 }; this.uMistC = { value: new THREE.Color() };
+    mat.onBeforeCompile = (sh) => { sh.uniforms.uMist = this.uMist; sh.uniforms.uMistC = this.uMistC; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMist; uniform vec3 uMistC;').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uMistC, uMist * smoothstep(0.52, 0.86, vMapUv.y));\n#include <opaque_fragment>'); };
     const q = new THREE.Mesh(new THREE.PlaneGeometry(BG.coverW, BG.coverH), mat);
     // hadap kamera persis seperti kamera Blender (ortho → jarak tidak berpengaruh)
     const eye = BG.target.clone().addScaledVector(BG.dir, 30);
@@ -148,6 +151,7 @@ export class PaintedBackdrop {
     const c = w.hemi.color;
     this.tint.setRGB(Math.min(1.25, c.r / 0.212 * 0.5 + 0.5), Math.min(1.25, c.g / 0.292 * 0.5 + 0.5), Math.min(1.25, c.b / 0.604 * 0.5 + 0.5), THREE.LinearSRGBColorSpace);
     if (this.kota) this.tint.lerp(this._w || (this._w = new THREE.Color(1, 1, 1)), 0.75);   // lukisan kota sudah punya warnanya sendiri
+    this.uMist.value = this.mist || 0; this.uMistC.value.copy(g.scene.fog.color).multiplyScalar(1.6);
     this.quad.material.color.copy(this.tint).multiplyScalar(k * 0.9);   // 0.9: selaras dengan kecerahan objek 3D
   }
 }

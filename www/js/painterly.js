@@ -13,6 +13,7 @@
 // =====================================================================
 import * as THREE from 'three';
 import { AO_MIN } from './props3d.js';
+import { vfxPatch, vfxKey } from './vfxmat.js';   // v0.41
 
 /** Tekstur goresan kuas (abu-abu sekitar 0.5) — bisa diulang. */
 function brushTexture() {
@@ -100,9 +101,10 @@ export function installPainterly() {
           outgoingLight *= mix(1.0 - uInk, 1.0, smoothstep(0.06, 0.42, nd));
         }
         #include <opaque_fragment>`);
+    vfxPatch(shader, this);   // v0.41: noise, bump, kilap, AO, SSS, rim, kabut
   };
   proto.customProgramCacheKey = function () {
     const t = this.userData.tri;
-    return 'paint' + (this.userData.ao ? '-ao' : '') + (t ? (t.mode === 'mix' ? '-trimix' : '-tri') : '');
+    return 'paint' + (this.userData.ao ? '-ao' : '') + (t ? (t.mode === 'mix' ? '-trimix' : '-tri') : '') + vfxKey();
   };
 }

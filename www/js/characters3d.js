@@ -86,7 +86,7 @@ export async function loadHDCharacter(name, url) {
   let map = null;
   root.traverse(o => { if (o.isMesh && o.material && o.material.map) map = o.material.map; });
   if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
-  HD_MAT[name] = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.16 });
+  HD_MAT[name] = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.16 }); HD_MAT[name].userData.vfx = 'char';
   root.traverse(o => { if (o.isMesh) o.material = HD_MAT[name]; });
   root.scale.setScalar(MODEL_SCALE);
   HD[name] = root;
@@ -111,7 +111,7 @@ export class CharacterModel {
     this.palTex = new THREE.DataTexture(this.pal, SLOTS.length, 1);
     this.palTex.colorSpace = THREE.SRGBColorSpace;
     this.palTex.magFilter = this.palTex.minFilter = THREE.NearestFilter;
-    this.mat = new THREE.MeshLambertMaterial({ map: this.palTex, emissiveMap: this.palTex, emissive: 0xffffff, emissiveIntensity: 0.28 });
+    this.mat = new THREE.MeshLambertMaterial({ map: this.palTex, emissiveMap: this.palTex, emissive: 0xffffff, emissiveIntensity: 0.28 }); this.mat.userData.vfx = 'char';
     this.buildModel();
 
     // ----- kotak sentuh tak terlihat (dipakai raycast "tap pelanggan") -----

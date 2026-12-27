@@ -75,6 +75,7 @@ import { setFeatured } from './orders.js';
 import { savedGfx, autoGfxOn } from './gfxmode.js';
 import { Vendors } from './vendors.js';
 import { PaintedBackdrop } from './bg.js';   // v0.26: latar malam bergaya lukisan   // v0.25: pedagang kaki lima sekitar warung
+import { Vfx } from './vfx.js';   // v0.41: pantulan, bayangan malam, AO lantai, bloom
 
 // Arah kamera isometrik (dari depan-kanan-atas) & titik fokus
 const CAM_DIR = new THREE.Vector3(0.62, 0.72, 1).normalize();
@@ -231,6 +232,7 @@ export class Game {
     this.seasons = new Seasons(this); this.skills = new Skills(this);
     this.refreshBonuses(); this.applyFeatured();
     this.backdrop = new PaintedBackdrop(this);
+    this.vfx = new Vfx(this);                       // v0.41
     this.achT = 0;
 
     this.ui.onSelect = (c) => this.select(c);
@@ -351,6 +353,7 @@ export class Game {
     if (this.weather) this.weather.setQuality(key === 'rendah' ? 0.5 : key === 'sedang' ? 0.75 : 1);
     if (this.traffic) this.traffic.setDensity(key === 'rendah' ? 0.5 : key === 'sedang' ? 0.8 : 1);
     if (!init && this.explore && this.explore.active) this.explore.setShadows(this.explore.dayLit);
+    if (this.vfx) this.vfx.setGfx(key);
     if (!init) this.resize();
   }
 
@@ -373,7 +376,8 @@ export class Game {
       this.slowRuns = 0; this.applyGfx(this.gfx === 'tinggi' ? 'sedang' : 'rendah');
       this.ui.toast(`🎨 Grafis diturunkan ke ${GFX[this.gfx].label} supaya lebih lancar`, 'good');
     }
-    if (avg > slow && this.pixelRatio > PERF.minPixelRatio) {
+    if (avg > slow && this.vfx && this.vfx.degrade()) { /* v0.41: lepas pantulan, lalu bloom, sebelum ketajaman turun */ }
+    else if (avg > slow && this.pixelRatio > PERF.minPixelRatio) {
       this.pixelRatio = Math.max(PERF.minPixelRatio, this.pixelRatio - 0.25);   // otomatis turun bila HP kewalahan
       this.renderer.setPixelRatio(this.pixelRatio);
       this.resize();
@@ -1002,7 +1006,7 @@ export class Game {
     // (hemat GPU/baterai, dan timer minigame tidak melambat di HP lemah).
     const mgEl = this._mgEl || (this._mgEl = document.getElementById('mg'));
     if (mgEl && mgEl.classList.contains('show')) return;
-    this.renderer.render(this.scene, this.camera);
+    this.vfx.update(dt); this.vfx.render();   // v0.41: pantulan → dunia → bloom
   }
 
   // =================================================================

@@ -33,7 +33,7 @@ export function buildRoom(scene) {
     x.strokeStyle = '#b9b1a3'; x.lineWidth = 2; for (let i = 0; i <= 128; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(128, i); x.stroke(); }
   });
   tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(ROOM.w / 1.6, ROOM.d / 1.6);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), mat('#ffffff', { map: tile }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), mat('#ffffff', { map: tile, name: 'Keramik' }));
   floor.rotation.x = -Math.PI / 2; g.add(floor);
   // sekeliling kamar gelap (bukan langit)
   const dark = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: '#1d1826' }));

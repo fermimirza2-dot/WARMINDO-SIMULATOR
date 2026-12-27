@@ -159,7 +159,7 @@ export async function loadGerobakHD(url) {
   let map = null;
   root.traverse(o => { if (o.isMesh && o.material && o.material.map) map = o.material.map; });
   if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
-  const m = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.14 });
+  const m = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.14 }); m.userData.vfx = 'cart';
   root.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = false; o.receiveShadow = false; o.userData.noPaint = true; } });
   root.name = 'GerobakHD';
   GEROBAK_HD = root;
@@ -180,7 +180,7 @@ export async function loadKendaraanHD(url) {
     const src = o.material; let m = mats.get(src);
     if (!m) {
       const map = src.map || null; if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
-      m = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.12 }); mats.set(src, m);
+      m = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.12 }); m.userData.vfx = 'car'; mats.set(src, m);
     }
     o.material = m;
   });
@@ -204,7 +204,7 @@ export async function loadMobilHD(url) {
       let m = mats.get(src);
       if (!m) {
         const map = src.map || null; if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
-        m = new THREE.MeshLambertMaterial({ map, color: map ? 0xffffff : src.color, emissiveMap: map, emissive: map ? 0xffffff : 0x000000, emissiveIntensity: 0.12, transparent: src.transparent, opacity: src.opacity });
+        m = new THREE.MeshLambertMaterial({ map, color: map ? 0xffffff : src.color, emissiveMap: map, emissive: map ? 0xffffff : 0x000000, emissiveIntensity: 0.12, transparent: src.transparent, opacity: src.opacity }); m.userData.vfx = 'car';
         mats.set(src, m);
       }
       return m;

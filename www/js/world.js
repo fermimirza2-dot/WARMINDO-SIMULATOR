@@ -72,7 +72,7 @@ export function buildWorld(scene) {
 
   // ---------------- Lantai, trotoar, jalan ----------------
   const paving = TX.tileTexture(); paving.repeat.set(9, 4);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 10), mat('#a8a29a', { map: paving }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 10), mat('#a8a29a', { map: paving, name: 'Paving' }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -1);
   scene.add(ground);
 
@@ -82,7 +82,7 @@ export function buildWorld(scene) {
   for (let x = -15; x < 15; x += 1.2) scene.add(box(0.6, 0.145, 0.225, mat('#222'), x, 0.071, LAYOUT.sidewalkZ));
 
   const asphalt = TX.asphaltTexture(); asphalt.repeat.set(8, 2);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(40, 8), mat('#ffffff', { map: asphalt }));
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(40, 8), mat('#ffffff', { map: asphalt, name: 'Asphalt' }));
   road.rotation.x = -Math.PI / 2; road.position.set(0, -0.01, 8.1);
   scene.add(road);
   // marka putus-putus

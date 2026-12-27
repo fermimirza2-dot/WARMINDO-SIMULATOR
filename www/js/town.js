@@ -52,11 +52,11 @@ export function buildTown(scene) {
   // ---------- perpanjang lantai, kerb & jalan ke kiri-kanan ----------
   for (const side of [-1, 1]) {
     const paving = TX.tileTexture(); paving.repeat.set(11, 4);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(37, 10), mat('#a8a29a', { map: paving }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(37, 10), mat('#a8a29a', { map: paving, name: 'Paving' }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(side * 33.5, 0, -1);
     scene.add(ground);
     const asphalt = TX.asphaltTexture(); asphalt.repeat.set(7, 2);
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(50, 8), mat('#ffffff', { map: asphalt }));
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(50, 8), mat('#ffffff', { map: asphalt, name: 'Asphalt' }));
     road.rotation.x = -Math.PI / 2; road.position.set(side * 45, -0.01, 8.1);
     scene.add(road);
     g.add(box(37, 0.14, 0.22, mat('#c9c2b5'), side * 33.5, 0.07, LAYOUT.sidewalkZ));

@@ -1,5 +1,6 @@
-# Warmindo Simulator 2.5D — v0.40.1
+# Warmindo Simulator 2.5D — v0.41.0
 
+> v0.41.0 (11 efek visual): noise prosedural, bump, roughness, AO kontak, bayangan bulan, subsurface, pantulan datar, fresnel rim, kabut rendah, bloom, ACES. Bahan di `vfxmat.js`, pass layar di `vfx.js`. Hemat = mati semua; Sedang/Tinggi bertingkat; HP lambat melepas pantulan lalu bloom dulu. Banding: `window.__noVfx = 1`.
 > v0.40.1: istilah "taruhan" di lomba warga diganti "lomba/juara" agar sesuai jawaban rating konten Play Console.
 > v0.40.0 (persiapan Play Console): App ID & unit iklan berhadiah AdMob milik Fermi Mirza Studio, `ADS.testing: true` sampai rilis produksi; email kontak di `privacy.html`.
 
